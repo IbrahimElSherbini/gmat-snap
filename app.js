@@ -867,14 +867,15 @@
     const txtEl = document.getElementById('solo-typed-text');
     if (txtEl) txtEl.textContent = session.typedVal || '_';
 
-    // Check instant auto-advance match!
-    if (session.typedVal === target) {
+    // Check instant auto-advance match (supports both 1-decimal & 2-decimal equivalents!)
+    const validTargets = [target].concat(session.currentCard.altNumAnswers || []);
+    if (validTargets.includes(session.typedVal)) {
       session.keypadSolving = true;
       clearInterval(cardTimerId);
       const sec = Math.max(0.2, (performance.now() - session.cardStartMs) / 1000);
       const box = document.getElementById('solo-num-box');
       if (box) box.classList.add('correct');
-      if (txtEl) txtEl.textContent = target + ' ✓';
+      if (txtEl) txtEl.textContent = session.typedVal + ' ✓';
 
       const grade = (sec <= 4.2 && !session.hintPeeked) ? 'fast' : 'slow';
       recordCardResult(grade, sec);
