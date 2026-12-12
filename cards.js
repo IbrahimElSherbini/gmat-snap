@@ -140,6 +140,40 @@ window.FIXED_CARDS = [
   { id: 'pw_est10', deck: 'powers', prompt: '√10 ≈ ? (2 decimals)', momSay: 'What is the square root of 10 to two decimal places?', answer: '3.16', numAnswer: '3.16', tip: '3.1² = 9.61 and 3.2² = 10.24 → √10 ≈ 3.16.' },
   { id: 'pw_unit_cyc', deck: 'powers', prompt: 'Which digits never change their units digit when raised to any power?', momSay: 'Which digits keep the exact same units digit for every positive power?', answer: '0, 1, 5, 6', tip: '0, 1, 5, 6 stay constant; 4 & 9 cycle in 2s; 2, 3, 7, 8 cycle in 4s.' },
 
+  // Backwards Base-Spotting (Huge GMAT Exponent Shortcut!)
+  { id: 'pw_b64', deck: 'powers', prompt: '64 = 2^? (What power of 2?)', momSay: '64 is 2 to what power?', answer: '6 (2⁶)', numAnswer: '6', tip: '2⁵ = 32, so double it → 2⁶ = 64 (also 4³ and 8²!).' },
+  { id: 'pw_b128', deck: 'powers', prompt: '128 = 2^? (What power of 2?)', momSay: '128 is 2 to what power?', answer: '7 (2⁷)', numAnswer: '7', tip: '2⁶ = 64 → double once → 2⁷ = 128.' },
+  { id: 'pw_b256', deck: 'powers', prompt: '256 = 2^? (What power of 2?)', momSay: '256 is 2 to what power?', answer: '8 (2⁸)', numAnswer: '8', tip: '256 = 16² = (2⁴)² = 2⁸.' },
+  { id: 'pw_b512', deck: 'powers', prompt: '512 = 2^? (What power of 2?)', momSay: '512 is 2 to what power?', answer: '9 (2⁹)', numAnswer: '9', tip: 'Half of 1,024 (2¹⁰) → 2⁹ = 512 (also 8³!).' },
+  { id: 'pw_b1024', deck: 'powers', prompt: '1,024 = 2^? (What power of 2?)', momSay: '1,024 is 2 to what power?', answer: '10 (2¹⁰)', numAnswer: '10', tip: 'Classic anchor: 2¹⁰ = 1,024 (also 4⁵!).' },
+  { id: 'pw_b81', deck: 'powers', prompt: '81 = 3^? (What power of 3?)', momSay: '81 is 3 to what power?', answer: '4 (3⁴)', numAnswer: '4', tip: '9² = (3²)² = 3⁴ = 81.' },
+  { id: 'pw_b243', deck: 'powers', prompt: '243 = 3^? (What power of 3?)', momSay: '243 is 3 to what power?', answer: '5 (3⁵)', numAnswer: '5', tip: '81 × 3 = 243 → 3⁵.' },
+  { id: 'pw_b729', deck: 'powers', prompt: '729 = 3^? (What power of 3?)', momSay: '729 is 3 to what power?', answer: '6 (3⁶)', numAnswer: '6', tip: '729 = 9³ = (3²)³ = 3⁶ (and 27²!).' },
+  { id: 'pw_b125', deck: 'powers', prompt: '125 = 5^? (What power of 5?)', momSay: '125 is 5 to what power?', answer: '3 (5³)', numAnswer: '3', tip: '25 × 5 = 125 → 5³.' },
+  { id: 'pw_b625', deck: 'powers', prompt: '625 = 5^? (What power of 5?)', momSay: '625 is 5 to what power?', answer: '4 (5⁴)', numAnswer: '4', tip: '625 = 25² = (5²)² = 5⁴.' },
+  { id: 'pw_b343', deck: 'powers', prompt: '343 = 7^? (What power of 7?)', momSay: '343 is 7 to what power?', answer: '3 (7³)', numAnswer: '3', tip: '3 + 4 = 7! 7³ = 343.' },
+
+  // Decimal Powers & Roots Traps
+  { id: 'pw_dec02sq', deck: 'powers', prompt: '(0.2)² = ?', momSay: 'What is 0.2 squared?', answer: '0.04', numAnswer: '0.04', tip: 'NOT 0.4! 1 decimal place × 2 = 2 decimal places → 0.04.' },
+  { id: 'pw_dec03sq', deck: 'powers', prompt: '(0.3)² = ?', momSay: 'What is 0.3 squared?', answer: '0.09', numAnswer: '0.09', tip: '3² = 9, with 2 decimal places → 0.09.' },
+  { id: 'pw_dec005sq', deck: 'powers', prompt: '(0.05)² = ?', momSay: 'What is 0.05 squared?', answer: '0.0025', numAnswer: '0.0025', tip: '5² = 25; 2 decimal places doubled = 4 decimal places → 0.0025.' },
+  { id: 'pw_dec02cb', deck: 'powers', prompt: '(0.2)³ = ?', momSay: 'What is 0.2 cubed?', answer: '0.008', numAnswer: '0.008', tip: '2³ = 8; 1 decimal place × 3 = 3 decimal places → 0.008.' },
+  { id: 'pw_dec03cb', deck: 'powers', prompt: '(0.3)³ = ?', momSay: 'What is 0.3 cubed?', answer: '0.027', numAnswer: '0.027', tip: '3³ = 27; 3 decimal places → 0.027.' },
+  { id: 'pw_drt004', deck: 'powers', prompt: '√0.04 = ?', momSay: 'What is the square root of 0.04?', answer: '0.2', numAnswer: '0.2', tip: 'Halve the decimal places (2 → 1) and take √4 = 2 → 0.2 (bigger than 0.04!).' },
+  { id: 'pw_drt009', deck: 'powers', prompt: '√0.09 = ?', momSay: 'What is the square root of 0.09?', answer: '0.3', numAnswer: '0.3', tip: '2 decimal places halved → 1 decimal place: 0.3.' },
+  { id: 'pw_drt0009', deck: 'powers', prompt: '√0.0009 = ?', momSay: 'What is the square root of 0.0009?', answer: '0.03', numAnswer: '0.03', tip: '4 decimal places halved → 2 decimal places, and √9 = 3 → 0.03.' },
+  { id: 'pw_drt0016', deck: 'powers', prompt: '√0.0016 = ?', momSay: 'What is the square root of 0.0016?', answer: '0.04', numAnswer: '0.04', tip: '4 decimal places halved → 2 decimal places, √16 = 4 → 0.04.' },
+
+  // Fractional & Negative Exponents
+  { id: 'pw_f27_23', deck: 'powers', prompt: '27^(2/3) = ?', momSay: 'What is 27 to the power of two-thirds?', answer: '9', numAnswer: '9', tip: 'Bottom = root, top = power! Always take root first: (∛27)² = 3² = 9.' },
+  { id: 'pw_f16_34', deck: 'powers', prompt: '16^(3/4) = ?', momSay: 'What is 16 to the power of three-fourths?', answer: '8', numAnswer: '8', tip: 'Take 4th root first (⁴√16 = 2), then cube it → 2³ = 8.' },
+  { id: 'pw_f8_23', deck: 'powers', prompt: '8^(2/3) = ?', momSay: 'What is 8 to the power of two-thirds?', answer: '4', numAnswer: '4', tip: '(∛8)² = 2² = 4.' },
+  { id: 'pw_f64_23', deck: 'powers', prompt: '64^(2/3) = ?', momSay: 'What is 64 to the power of two-thirds?', answer: '16', numAnswer: '16', tip: '(∛64)² = 4² = 16.' },
+  { id: 'pw_n_half3', deck: 'powers', prompt: '(1/2)⁻³ = ?', momSay: 'What is one-half to the power of negative 3?', answer: '8', numAnswer: '8', tip: 'Negative exponent flips the fraction: (1/2)⁻³ = 2³ = 8!' },
+  { id: 'pw_n_23sq', deck: 'powers', prompt: '(2/3)⁻² = ? (as a fraction)', momSay: 'What is two-thirds to the power of negative 2 as a fraction?', answer: '9/4', tip: 'Flip the fraction (3/2), then square it → 9/4.' },
+  { id: 'pw_n_8_23', deck: 'powers', prompt: '8^(−2/3) = ? (as a fraction)', momSay: 'What is 8 to the power of negative two-thirds as a fraction?', answer: '1/4', tip: 'Negative = reciprocal, 2/3 = (∛8)² = 4 → 1/4.' },
+  { id: 'pw_n_9_half', deck: 'powers', prompt: '9^(−1/2) = ? (as a fraction)', momSay: 'What is 9 to the power of negative one-half as a fraction?', answer: '1/3', tip: '1/2 power is square root (√9 = 3); negative flips it → 1/3.' },
+
   // --- DECK 3: FRACTIONS ↔ DECIMALS ↔ PERCENTS ---
   // Improper (>100%) Growth Multipliers, Thirds, Fifths, Sixths, Sevenths, Eighths, Ninths, Elevenths, Small Unit Fractions
   { id: 'fdp_3_2', deck: 'fdp', prompt: '3/2 as a decimal & %?', momSay: 'What is 3 over 2 as a decimal and percent?', answer: '1.5 · 150%', numAnswer: '150', unit: '%', tip: '1 + 1/2 = 1.5 = 150% (also the multiplier for "+50%"!).' },
@@ -193,6 +227,11 @@ window.FIXED_CARDS = [
   { id: 'fdp_up10up20', deck: 'fdp', prompt: 'Up 10%, then up 20% = total % rise?', momSay: 'A value increases by 10 percent, then increases by 20 percent. What is the total percent increase?', answer: '32%', numAnswer: '32', unit: '%', tip: 'Never 30%! 1.10 × 1.20 = 1.32 → +32% (shortcut: 10 + 20 + (10×20)/100 = 32%).' },
   { id: 'fdp_up10dn10', deck: 'fdp', prompt: 'Up 10%, then down 10% = net % change?', momSay: 'Up 10 percent, then down 10 percent equals what net percent change?', answer: '−1%', numAnswer: '-1', unit: '%', tip: '1.1 × 0.9 = 0.99 → −1%.' },
   { id: 'fdp_moretrap', deck: 'fdp', prompt: '"300% MORE than x" equals how many x?', momSay: '300 percent MORE than x equals how many x?', answer: '4x', tip: 'Trap! "300% OF x" = 3x, but "300% MORE than x" = x + 3x = 4x.' },
+  { id: 'fdp_sci1', deck: 'fdp', prompt: '0.0004 × 50,000 = ?', momSay: 'What is 0.0004 times 50,000?', answer: '20', numAnswer: '20', tip: 'Move decimals in opposite directions (4 places each): 4 × 5 = 20!' },
+  { id: 'fdp_sci2', deck: 'fdp', prompt: '0.006 × 2,000 = ?', momSay: 'What is 0.006 times 2,000?', answer: '12', numAnswer: '12', tip: '6 × 10⁻³ × 2 × 10³ → tens cancel completely → 6 × 2 = 12!' },
+  { id: 'fdp_div025', deck: 'fdp', prompt: '12 ÷ 0.25 = ?', momSay: 'What is 12 divided by 0.25?', answer: '48', numAnswer: '48', tip: '0.25 = 1/4 → dividing by 1/4 means multiplying by 4: 12 × 4 = 48!' },
+  { id: 'fdp_div075', deck: 'fdp', prompt: '15 ÷ 0.75 = ?', momSay: 'What is 15 divided by 0.75?', answer: '20', numAnswer: '20', tip: '0.75 = 3/4 → flip and multiply: 15 × (4/3) = 5 × 4 = 20!' },
+  { id: 'fdp_rule72', deck: 'fdp', prompt: 'Rule of 72: Money grows 9%/yr → doubles in ~? yrs', momSay: 'Using the Rule of 72, about how many years does money take to double at 9 percent per year?', answer: '8 yrs', numAnswer: '8', unit: 'yrs', tip: 'Doubling time ≈ 72 ÷ interest rate → 72 ÷ 9 = 8 years!' },
 
   // --- DECK 4: GMAT TRAPS, PRIMES, DIVISIBILITY & FACTORIALS ---
   { id: 'tr_51', deck: 'traps', prompt: 'Is 51 prime?', momSay: 'Is 51 a prime number? If not, factor it.', answer: 'No (3 × 17)', tip: 'Digit sum 5 + 1 = 6 (divisible by 3!): 51 = 30 + 21 = 3 × 17.' },
@@ -494,6 +533,59 @@ window.LIVE_GENERATORS = {
         numAnswer: String(ans),
         tip: `Spot the eighth! ${item.pct} = ${item.num}/8 → (${n} ÷ 8 = ${k}) × ${item.num} = ${ans}.`
       };
+    },
+    // 4. Live Divide by Clean Decimal (0.5, 0.25, 0.2, 0.125, 0.75)
+    () => {
+      const mode = pick([
+        { dec: '0.5', frac: '1/2', mult: 2, n: randInt(13, 65) },
+        { dec: '0.25', frac: '1/4', mult: 4, n: randInt(7, 32) },
+        { dec: '0.2', frac: '1/5', mult: 5, n: randInt(7, 29) },
+        { dec: '0.125', frac: '1/8', mult: 8, n: randInt(4, 15) },
+        { dec: '0.75', frac: '3/4', mult: 4 / 3, n: randInt(3, 12) * 3 }
+      ]);
+      const ans = Math.round(mode.n * mode.mult);
+      const tipText = mode.dec === '0.75'
+        ? `0.75 = 3/4 → flip & multiply: (${mode.n} ÷ 3 = ${mode.n / 3}) × 4 = ${ans}!`
+        : `${mode.dec} = ${mode.frac} → flip & multiply by ${mode.mult}: ${mode.n} × ${mode.mult} = ${ans}!`;
+      return {
+        id: 'live_ddec_' + Date.now() + Math.random(),
+        deck: 'fdp',
+        isLive: true,
+        prompt: `${mode.n} ÷ ${mode.dec} = ?`,
+        momSay: `What is ${mode.n} divided by ${mode.dec}?`,
+        answer: String(ans),
+        numAnswer: String(ans),
+        tip: tipText
+      };
+    },
+    // 5. Live Fraction Comparison (Cross-Multiply Shortcut!)
+    () => {
+      const pairs = [
+        [[7, 12], [5, 8]],
+        [[4, 9], [5, 11]],
+        [[3, 7], [4, 9]],
+        [[5, 12], [3, 7]],
+        [[6, 11], [5, 9]],
+        [[7, 15], [1, 2]],
+        [[5, 8], [7, 11]],
+        [[4, 7], [5, 9]],
+        [[3, 8], [4, 11]],
+        [[8, 13], [5, 8]]
+      ];
+      let [f1, f2] = pick(pairs);
+      if (Math.random() < 0.5) [f1, f2] = [f2, f1];
+      const left = f1[0] * f2[1];
+      const right = f2[0] * f1[1];
+      const winner = left > right ? `${f1[0]}/${f1[1]}` : `${f2[0]}/${f2[1]}`;
+      return {
+        id: 'live_fcmp_' + Date.now() + Math.random(),
+        deck: 'fdp',
+        isLive: true,
+        prompt: `Bigger fraction: ${f1[0]}/${f1[1]} or ${f2[0]}/${f2[1]}?`,
+        momSay: `Which fraction is larger: ${f1[0]} over ${f1[1]}, or ${f2[0]} over ${f2[1]}?`,
+        answer: winner,
+        tip: `Cross-multiply upward! Left: ${f1[0]} × ${f2[1]} = ${left} vs Right: ${f2[0]} × ${f1[1]} = ${right} → ${winner} is bigger!`
+      };
     }
   ],
 
@@ -573,6 +665,27 @@ window.LIVE_GENERATORS = {
         numAnswer: String(ans),
         unit: 'mph',
         tip: `2ab ÷ (a + b) = (2 × ${a} × ${b}) ÷ ${a + b} = ${2 * a * b} ÷ ${a + b} = ${ans} mph (NOT ${(a + b) / 2}!).`
+      };
+    },
+    // 3. Live Ratio-to-Total Snap
+    () => {
+      const [r1, r2] = pick([[2, 3], [3, 5], [2, 7], [4, 5], [3, 7], [5, 7], [3, 4], [5, 6]]);
+      const sum = r1 + r2;
+      const mult = randInt(3, 12);
+      const total = sum * mult;
+      const askFirst = Math.random() < 0.5;
+      const targetPart = askFirst ? r1 : r2;
+      const label = askFirst ? 'A' : 'B';
+      const ans = targetPart * mult;
+      return {
+        id: 'live_ws_rat_' + Date.now() + Math.random(),
+        deck: 'wordstats',
+        isLive: true,
+        prompt: `Ratio A : B = ${r1} : ${r2}, Total = ${total} → ${label}?`,
+        momSay: `The ratio of A to B is ${r1} to ${r2}, and the total is ${total}. What is ${label}?`,
+        answer: String(ans),
+        numAnswer: String(ans),
+        tip: `Total parts = ${r1} + ${r2} = ${sum}. One part = ${total} ÷ ${sum} = ${mult} → ${label} = ${targetPart} × ${mult} = ${ans}!`
       };
     }
   ]

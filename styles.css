@@ -751,6 +751,78 @@ button {
   display: none !important;
 }
 
+/* Cheat Sheet Drawer / Search & Filters */
+.cheat-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.filter-pill {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: var(--white);
+}
+
+.filter-pill.active {
+  background: var(--ink) !important;
+  color: var(--paper);
+}
+
+.cheat-search {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
+  outline: none;
+}
+
+.cheat-search:focus {
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+}
+
+.cheat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.undo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.undo-pill {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: var(--white);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.undo-pill:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0.5px 0.5px 0 var(--ink);
+}
+
 @keyframes cardPop {
   0% { transform: scale(0.93) rotate(-1.2deg); opacity: 0.35; }
   100% { transform: scale(1) rotate(0deg); opacity: 1; }

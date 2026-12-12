@@ -259,7 +259,8 @@
       lockedSec: 0,
       hintPeeked: false,
       typedVal: '',
-      keypadSolving: false
+      keypadSolving: false,
+      lastUndo: null
     };
 
     SFX.draw();
@@ -336,6 +337,15 @@
 
   function recordCardResult(grade, secNum) {
     const card = session.currentCard;
+    session.lastUndo = {
+      card,
+      sec: secNum,
+      prevStreak: session.streak,
+      prevRoundBest: session.roundBestStreak,
+      prevGlobalBest: state.bestStreak,
+      prevTotal: state.totalAnswered,
+      prevCardRec: card.isLive ? undefined : (state.cards[card.id] ? { ...state.cards[card.id] } : null)
+    };
     session.history.push({ card, grade, sec: secNum });
     state.totalAnswered++;
 
@@ -375,6 +385,34 @@
     }
 
     saveState();
+  }
+
+  function undoLastMomGrade() {
+    if (!session || !session.lastUndo || session.mode !== 'mom' || session.phase !== 'breather') return;
+    const u = session.lastUndo;
+    if (session.remainingCustom && session.currentCard) {
+      session.remainingCustom.push(session.currentCard);
+    }
+    session.history.pop();
+    session.streak = u.prevStreak;
+    session.roundBestStreak = u.prevRoundBest;
+    state.bestStreak = u.prevGlobalBest;
+    state.totalAnswered = u.prevTotal;
+    if (!u.card.isLive) {
+      if (u.prevCardRec === null) {
+        delete state.cards[u.card.id];
+      } else if (u.prevCardRec) {
+        state.cards[u.card.id] = u.prevCardRec;
+      }
+    }
+    session.index = Math.max(1, session.index - 1);
+    session.currentCard = u.card;
+    session.lockedSec = u.sec;
+    session.phase = 'locked';
+    session.lastUndo = null;
+    saveState();
+    SFX.tap();
+    renderPlayScreen();
   }
 
   function finishRound() {
@@ -536,15 +574,18 @@
       if (session.phase === 'breather') {
         const lastEntry = session.history[session.history.length - 1];
         const lastNote = lastEntry
-          ? `Last card: ${lastEntry.sec.toFixed(1)}s (${lastEntry.grade.toUpperCase()}) · Catch your breath!`
+          ? `Last card: ${lastEntry.sec.toFixed(1)}s (${lastEntry.grade.toUpperCase()})`
           : `Mom holds the phone · Tap below when both of you are ready`;
 
         const wrap = document.createElement('div');
         wrap.className = 'pop-in';
         wrap.style.cssText = 'flex:1; display:flex; flex-direction:column; gap:10px;';
         wrap.innerHTML = `
-          <div style="text-align:center; font-size:12.5px; font-weight:800; color:var(--muted); padding:2px 4px;">
-            ${escapeHtml(lastNote)}
+          <div class="undo-row">
+            <span style="font-size:12.5px; font-weight:800; color:var(--muted);">
+              ${escapeHtml(lastNote)}
+            </span>
+            ${session.lastUndo ? `<button id="btn-mom-undo" class="undo-pill">↩ Undo</button>` : ''}
           </div>
           <button id="btn-mom-draw" class="card-back" style="background-color:${deck.color};">
             <div class="card-back-inner">
@@ -563,6 +604,9 @@
           </button>
         `;
         stage.appendChild(wrap);
+        if (session.lastUndo) {
+          document.getElementById('btn-mom-undo').onclick = undoLastMomGrade;
+        }
         document.getElementById('btn-mom-draw').onclick = () => {
           SFX.draw();
           session.phase = 'live';
@@ -1118,6 +1162,114 @@
     };
   }
 
+  function openCheatSheetModal() {
+    SFX.tap();
+    const modal = document.getElementById('modal-sync');
+    let activeFilter = 'all';
+    let query = '';
+
+    function getFiltered() {
+      return window.FIXED_CARDS.filter(c => {
+        if (activeFilter === 'weak') {
+          if (state.cards[c.id]?.status !== 'weak') return false;
+        } else if (activeFilter !== 'all') {
+          if (c.deck !== activeFilter) return false;
+        }
+        if (query) {
+          const hay = (c.prompt + ' ' + c.answer + ' ' + c.tip).toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderSheet() {
+      const items = getFiltered();
+      const weakCount = getWeakCardPool().length;
+
+      document.getElementById('sync-modal-body').innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div>
+            <div style="font-size:18px; font-weight:900;">📖 Quick Cheat Sheet</div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--muted);">${items.length} cards shown · review before quizzing</div>
+          </div>
+          <button id="btn-close-cheat" class="icon-btn" style="width:32px; height:32px;">✕</button>
+        </div>
+
+        <input id="cheat-search-input" class="cheat-search" type="search" placeholder="Search e.g. 91, 5/4, 243, 0.04, SD..." value="${escapeHtml(query)}" />
+
+        <div class="cheat-filters">
+          <button class="filter-pill ${activeFilter === 'all' ? 'active' : ''}" data-f="all">All (${window.FIXED_CARDS.length})</button>
+          <button class="filter-pill ${activeFilter === 'weak' ? 'active' : ''}" data-f="weak" style="background:var(--c-traps-soft);">🔴 Weak (${weakCount})</button>
+          ${window.GMAT_DECKS.filter(d => d.id !== 'arithmetic').map(d => `
+            <button class="filter-pill ${activeFilter === d.id ? 'active' : ''}" data-f="${d.id}" style="background:${d.soft};">${d.emoji} ${escapeHtml(d.name)}</button>
+          `).join('')}
+        </div>
+
+        <div class="cheat-list">
+          ${items.length === 0 ? `
+            <div class="review-item" style="text-align:center; padding:18px; color:var(--muted); font-weight:800; font-size:13px;">
+              ${activeFilter === 'weak' ? 'Zero weak cards yet — nice! Play a round and any missed/slow cards appear here.' : 'No matching cards found.'}
+            </div>
+          ` : items.map(c => {
+            const d = deckMap[c.deck] || window.GMAT_DECKS[0];
+            const st = state.cards[c.id]?.status || 'new';
+            const dot = st === 'mastered' ? '🟢 Mastered' : st === 'weak' ? '🔴 Weak' : st === 'learning' ? '🟡 Learning' : '⚪ New';
+            return `
+              <div class="review-item" style="padding:10px 11px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+                  <span class="ink-pill" style="background:${d.color}; font-size:10px; padding:2px 7px;">${d.emoji} ${escapeHtml(d.name)}</span>
+                  <span style="font-size:10.5px; font-weight:800; color:var(--muted);">${dot}</span>
+                </div>
+                <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+                  <span style="font-size:14px; font-weight:900;">${escapeHtml(c.prompt)}</span>
+                  <span style="font-size:14.5px; font-weight:900; color:#065F46; text-align:right;">${escapeHtml(c.answer)}</span>
+                </div>
+                <div style="margin-top:4px; font-size:11.5px; font-weight:700; color:var(--muted); line-height:1.35;">
+                  💡 ${escapeHtml(c.tip)}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${items.length > 0 && (activeFilter !== 'all' || query) ? `
+          <button id="btn-drill-filtered" class="ink-btn" style="width:100%; margin-top:10px; padding:11px; background:var(--c-arithmetic); font-size:13px;">
+            ⚡ Drill These ${Math.min(items.length, 25)} Cards Now →
+          </button>
+        ` : ''}
+      `;
+
+      document.getElementById('btn-close-cheat').onclick = () => modal.classList.add('hidden');
+      const input = document.getElementById('cheat-search-input');
+      input.oninput = (e) => {
+        query = e.target.value.trim().toLowerCase();
+        const pos = e.target.selectionStart;
+        renderSheet();
+        const fresh = document.getElementById('cheat-search-input');
+        if (fresh) { fresh.focus(); fresh.setSelectionRange(pos, pos); }
+      };
+      modal.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.onclick = () => {
+          SFX.tap();
+          activeFilter = btn.dataset.f;
+          renderSheet();
+        };
+      });
+      const drillBtn = document.getElementById('btn-drill-filtered');
+      if (drillBtn) {
+        drillBtn.onclick = () => {
+          modal.classList.add('hidden');
+          const shuffled = [...items].sort(() => Math.random() - 0.5).slice(0, 25);
+          startRound({ customCards: shuffled });
+        };
+      }
+    }
+
+    modal.classList.remove('hidden');
+    renderSheet();
+  }
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -1175,6 +1327,7 @@
     state.muted = !state.muted; saveState();
     document.getElementById('btn-play-mute').textContent = state.muted ? '🔇' : '🔊';
   };
+  document.getElementById('btn-cheat-open').onclick = openCheatSheetModal;
   document.getElementById('btn-share-open').onclick = openStatsAndShareModal;
   document.getElementById('btn-play-exit').onclick = () => {
     SFX.tap();
