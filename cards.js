@@ -62,7 +62,87 @@ window.GMAT_DECKS = [
 // 1. FIXED MEMORY CARDS (~170 High-Frequency GMAT Focus Reflexes)
 // ============================================================================
 window.FIXED_CARDS = [
+  // --- DECK 1: CORE INSTANT BASICS (+, −, ×, ÷ MUSCLE MEMORY) ---
+  // Quick Add & Subtract Bonds
+  { id: 'bs_a1', deck: 'arithmetic', prompt: '7 + 8 = ?', momSay: 'What is 7 plus 8?', answer: '15', numAnswer: '15', tip: '7 + 7 = 14, plus 1 = 15.' },
+  { id: 'bs_a2', deck: 'arithmetic', prompt: '8 + 9 = ?', momSay: 'What is 8 plus 9?', answer: '17', numAnswer: '17', tip: '8 + 10 − 1 = 17.' },
+  { id: 'bs_a3', deck: 'arithmetic', prompt: '6 + 7 = ?', momSay: 'What is 6 plus 7?', answer: '13', numAnswer: '13', tip: '6 + 6 + 1 = 13.' },
+  { id: 'bs_a4', deck: 'arithmetic', prompt: '9 + 6 = ?', momSay: 'What is 9 plus 6?', answer: '15', numAnswer: '15', tip: '10 + 6 − 1 = 15.' },
+  { id: 'bs_a5', deck: 'arithmetic', prompt: '8 + 6 = ?', momSay: 'What is 8 plus 6?', answer: '14', numAnswer: '14', tip: '8 + 2 = 10, plus 4 = 14.' },
+  { id: 'bs_a6', deck: 'arithmetic', prompt: '7 + 9 = ?', momSay: 'What is 7 plus 9?', answer: '16', numAnswer: '16', tip: '7 + 10 − 1 = 16.' },
+  { id: 'bs_s1', deck: 'arithmetic', prompt: '15 − 8 = ?', momSay: 'What is 15 minus 8?', answer: '7', numAnswer: '7', tip: '8 + 7 = 15.' },
+  { id: 'bs_s2', deck: 'arithmetic', prompt: '17 − 9 = ?', momSay: 'What is 17 minus 9?', answer: '8', numAnswer: '8', tip: 'Subtract 10 (7), add 1 back → 8.' },
+  { id: 'bs_s3', deck: 'arithmetic', prompt: '14 − 6 = ?', momSay: 'What is 14 minus 6?', answer: '8', numAnswer: '8', tip: '14 − 4 = 10, minus 2 = 8.' },
+  { id: 'bs_s4', deck: 'arithmetic', prompt: '16 − 7 = ?', momSay: 'What is 16 minus 7?', answer: '9', numAnswer: '9', tip: '9 + 7 = 16.' },
+  { id: 'bs_s5', deck: 'arithmetic', prompt: '13 − 5 = ?', momSay: 'What is 13 minus 5?', answer: '8', numAnswer: '8', tip: '8 + 5 = 13.' },
+  { id: 'bs_s6', deck: 'arithmetic', prompt: '15 − 7 = ?', momSay: 'What is 15 minus 7?', answer: '8', numAnswer: '8', tip: '8 + 7 = 15.' },
+
+  // Core Times: 2×, 3×, 4×, 5×
+  { id: 'bs_m37', deck: 'arithmetic', prompt: '3 × 7 = ?', momSay: 'What is 3 times 7?', answer: '21', numAnswer: '21', tip: '3 × 7 = 21.' },
+  { id: 'bs_m38', deck: 'arithmetic', prompt: '3 × 8 = ?', momSay: 'What is 3 times 8?', answer: '24', numAnswer: '24', tip: '3 × 8 = 24.' },
+  { id: 'bs_m39', deck: 'arithmetic', prompt: '3 × 9 = ?', momSay: 'What is 3 times 9?', answer: '27', numAnswer: '27', tip: '3 × 9 = 27.' },
+  { id: 'bs_m46', deck: 'arithmetic', prompt: '4 × 6 = ?', momSay: 'What is 4 times 6?', answer: '24', numAnswer: '24', tip: 'Double 12 → 24.' },
+  { id: 'bs_m47', deck: 'arithmetic', prompt: '4 × 7 = ?', momSay: 'What is 4 times 7?', answer: '28', numAnswer: '28', tip: 'Double 14 → 28.' },
+  { id: 'bs_m48', deck: 'arithmetic', prompt: '4 × 8 = ?', momSay: 'What is 4 times 8?', answer: '32', numAnswer: '32', tip: 'Double 16 → 32.' },
+  { id: 'bs_m49', deck: 'arithmetic', prompt: '4 × 9 = ?', momSay: 'What is 4 times 9?', answer: '36', numAnswer: '36', tip: 'Double 18 → 36.' },
+  { id: 'bs_m57', deck: 'arithmetic', prompt: '5 × 7 = ?', momSay: 'What is 5 times 7?', answer: '35', numAnswer: '35', tip: '5 × 7 = 35.' },
+  { id: 'bs_m58', deck: 'arithmetic', prompt: '5 × 8 = ?', momSay: 'What is 5 times 8?', answer: '40', numAnswer: '40', tip: 'Half of 8 is 4 → 40.' },
+  { id: 'bs_m59', deck: 'arithmetic', prompt: '5 × 9 = ?', momSay: 'What is 5 times 9?', answer: '45', numAnswer: '45', tip: '5 × 9 = 45.' },
+  { id: 'bs_m412', deck: 'arithmetic', prompt: '4 × 12 = ?', momSay: 'What is 4 times 12?', answer: '48', numAnswer: '48', tip: '4 × 10 + 4 × 2 = 48.' },
+  { id: 'bs_m512', deck: 'arithmetic', prompt: '5 × 12 = ?', momSay: 'What is 5 times 12?', answer: '60', numAnswer: '60', tip: '60 minutes in an hour = 5 × 12.' },
+
+  // Sticky Times: 6×, 7×, 8×, 9×
+  { id: 'bs_m66', deck: 'arithmetic', prompt: '6 × 6 = ?', momSay: 'What is 6 times 6?', answer: '36', numAnswer: '36', tip: '6² = 36.' },
+  { id: 'bs_m67', deck: 'arithmetic', prompt: '6 × 7 = ?', momSay: 'What is 6 times 7?', answer: '42', numAnswer: '42', tip: '6 × 7 = 42.' },
+  { id: 'bs_m68', deck: 'arithmetic', prompt: '6 × 8 = ?', momSay: 'What is 6 times 8?', answer: '48', numAnswer: '48', tip: '6 × 8 = 48 ("six times eight is forty-eight!").' },
+  { id: 'bs_m69', deck: 'arithmetic', prompt: '6 × 9 = ?', momSay: 'What is 6 times 9?', answer: '54', numAnswer: '54', tip: '60 − 6 = 54.' },
+  { id: 'bs_m77', deck: 'arithmetic', prompt: '7 × 7 = ?', momSay: 'What is 7 times 7?', answer: '49', numAnswer: '49', tip: '7² = 49.' },
+  { id: 'bs_m78', deck: 'arithmetic', prompt: '7 × 8 = ?', momSay: 'What is 7 times 8?', answer: '56', numAnswer: '56', tip: '5-6-7-8! 56 = 7 × 8.' },
+  { id: 'bs_m79', deck: 'arithmetic', prompt: '7 × 9 = ?', momSay: 'What is 7 times 9?', answer: '63', numAnswer: '63', tip: '70 − 7 = 63.' },
+  { id: 'bs_m88', deck: 'arithmetic', prompt: '8 × 8 = ?', momSay: 'What is 8 times 8?', answer: '64', numAnswer: '64', tip: '8² = 64 (a chessboard!).' },
+  { id: 'bs_m89', deck: 'arithmetic', prompt: '8 × 9 = ?', momSay: 'What is 8 times 9?', answer: '72', numAnswer: '72', tip: '80 − 8 = 72.' },
+  { id: 'bs_m99', deck: 'arithmetic', prompt: '9 × 9 = ?', momSay: 'What is 9 times 9?', answer: '81', numAnswer: '81', tip: '9² = 81.' },
+  { id: 'bs_m712', deck: 'arithmetic', prompt: '7 × 12 = ?', momSay: 'What is 7 times 12?', answer: '84', numAnswer: '84', tip: '70 + 14 = 84.' },
+  { id: 'bs_m812', deck: 'arithmetic', prompt: '8 × 12 = ?', momSay: 'What is 8 times 12?', answer: '96', numAnswer: '96', tip: '80 + 16 = 96.' },
+
+  // Extended Times: 11× to 16×
+  { id: 'bs_e126', deck: 'arithmetic', prompt: '12 × 6 = ?', momSay: 'What is 12 times 6?', answer: '72', numAnswer: '72', tip: '60 + 12 = 72.' },
+  { id: 'bs_e129', deck: 'arithmetic', prompt: '12 × 9 = ?', momSay: 'What is 12 times 9?', answer: '108', numAnswer: '108', tip: '120 − 12 = 108.' },
+  { id: 'bs_e134', deck: 'arithmetic', prompt: '13 × 4 = ?', momSay: 'What is 13 times 4?', answer: '52', numAnswer: '52', tip: '52 cards in a deck = 4 suits × 13!' },
+  { id: 'bs_e136', deck: 'arithmetic', prompt: '13 × 6 = ?', momSay: 'What is 13 times 6?', answer: '78', numAnswer: '78', tip: '60 + 18 = 78.' },
+  { id: 'bs_e137', deck: 'arithmetic', prompt: '13 × 7 = ?', momSay: 'What is 13 times 7?', answer: '91', numAnswer: '91', tip: '70 + 21 = 91 (also the famous fake prime!).' },
+  { id: 'bs_e144', deck: 'arithmetic', prompt: '14 × 4 = ?', momSay: 'What is 14 times 4?', answer: '56', numAnswer: '56', tip: 'Double 28 → 56.' },
+  { id: 'bs_e146', deck: 'arithmetic', prompt: '14 × 6 = ?', momSay: 'What is 14 times 6?', answer: '84', numAnswer: '84', tip: '60 + 24 = 84.' },
+  { id: 'bs_e147', deck: 'arithmetic', prompt: '14 × 7 = ?', momSay: 'What is 14 times 7?', answer: '98', numAnswer: '98', tip: '70 + 28 = 98 (also 2 × 49).' },
+  { id: 'bs_e154', deck: 'arithmetic', prompt: '15 × 4 = ?', momSay: 'What is 15 times 4?', answer: '60', numAnswer: '60', tip: 'Four 15-minute quarters = 60.' },
+  { id: 'bs_e156', deck: 'arithmetic', prompt: '15 × 6 = ?', momSay: 'What is 15 times 6?', answer: '90', numAnswer: '90', tip: '30 × 3 = 90.' },
+  { id: 'bs_e158', deck: 'arithmetic', prompt: '15 × 8 = ?', momSay: 'What is 15 times 8?', answer: '120', numAnswer: '120', tip: '30 × 4 = 120.' },
+  { id: 'bs_e165', deck: 'arithmetic', prompt: '16 × 5 = ?', momSay: 'What is 16 times 5?', answer: '80', numAnswer: '80', tip: 'Half of 16 is 8 → 80.' },
+
+  // Instant Clean Divisions
+  { id: 'bs_d42', deck: 'arithmetic', prompt: '42 ÷ 7 = ?', momSay: 'What is 42 divided by 7?', answer: '6', numAnswer: '6', tip: '6 × 7 = 42.' },
+  { id: 'bs_d48', deck: 'arithmetic', prompt: '48 ÷ 8 = ?', momSay: 'What is 48 divided by 8?', answer: '6', numAnswer: '6', tip: '6 × 8 = 48.' },
+  { id: 'bs_d54', deck: 'arithmetic', prompt: '54 ÷ 6 = ?', momSay: 'What is 54 divided by 6?', answer: '9', numAnswer: '9', tip: '9 × 6 = 54.' },
+  { id: 'bs_d56', deck: 'arithmetic', prompt: '56 ÷ 7 = ?', momSay: 'What is 56 divided by 7?', answer: '8', numAnswer: '8', tip: '5-6-7-8 → 56 ÷ 7 = 8.' },
+  { id: 'bs_d63', deck: 'arithmetic', prompt: '63 ÷ 9 = ?', momSay: 'What is 63 divided by 9?', answer: '7', numAnswer: '7', tip: '7 × 9 = 63.' },
+  { id: 'bs_d72', deck: 'arithmetic', prompt: '72 ÷ 8 = ?', momSay: 'What is 72 divided by 8?', answer: '9', numAnswer: '9', tip: '9 × 8 = 72.' },
+  { id: 'bs_d84', deck: 'arithmetic', prompt: '84 ÷ 7 = ?', momSay: 'What is 84 divided by 7?', answer: '12', numAnswer: '12', tip: '(70 + 14) ÷ 7 = 10 + 2 = 12.' },
+  { id: 'bs_d96', deck: 'arithmetic', prompt: '96 ÷ 8 = ?', momSay: 'What is 96 divided by 8?', answer: '12', numAnswer: '12', tip: '(80 + 16) ÷ 8 = 10 + 2 = 12.' },
+  { id: 'bs_d108', deck: 'arithmetic', prompt: '108 ÷ 9 = ?', momSay: 'What is 108 divided by 9?', answer: '12', numAnswer: '12', tip: '(90 + 18) ÷ 9 = 10 + 2 = 12.' },
+  { id: 'bs_d91', deck: 'arithmetic', prompt: '91 ÷ 7 = ?', momSay: 'What is 91 divided by 7?', answer: '13', numAnswer: '13', tip: '(70 + 21) ÷ 7 = 10 + 3 = 13.' },
+  { id: 'bs_d78', deck: 'arithmetic', prompt: '78 ÷ 6 = ?', momSay: 'What is 78 divided by 6?', answer: '13', numAnswer: '13', tip: '(60 + 18) ÷ 6 = 10 + 3 = 13.' },
+  { id: 'bs_d846', deck: 'arithmetic', prompt: '84 ÷ 6 = ?', momSay: 'What is 84 divided by 6?', answer: '14', numAnswer: '14', tip: '(60 + 24) ÷ 6 = 10 + 4 = 14.' },
+
   // --- DECK 2: POWERS, SQUARES, CUBES & ROOTS ---
+  // Squares 3² to 10² (for Level 2 starter table)
+  { id: 'pw_sq3', deck: 'powers', prompt: '3² = ?', momSay: 'What is 3 squared?', answer: '9', numAnswer: '9', tip: '3 × 3 = 9.' },
+  { id: 'pw_sq4', deck: 'powers', prompt: '4² = ?', momSay: 'What is 4 squared?', answer: '16', numAnswer: '16', tip: '4 × 4 = 16.' },
+  { id: 'pw_sq5', deck: 'powers', prompt: '5² = ?', momSay: 'What is 5 squared?', answer: '25', numAnswer: '25', tip: '5 × 5 = 25.' },
+  { id: 'pw_sq6', deck: 'powers', prompt: '6² = ?', momSay: 'What is 6 squared?', answer: '36', numAnswer: '36', tip: '6 × 6 = 36.' },
+  { id: 'pw_sq7', deck: 'powers', prompt: '7² = ?', momSay: 'What is 7 squared?', answer: '49', numAnswer: '49', tip: '7 × 7 = 49.' },
+  { id: 'pw_sq8', deck: 'powers', prompt: '8² = ?', momSay: 'What is 8 squared?', answer: '64', numAnswer: '64', tip: '8 × 8 = 64.' },
+  { id: 'pw_sq9', deck: 'powers', prompt: '9² = ?', momSay: 'What is 9 squared?', answer: '81', numAnswer: '81', tip: '9 × 9 = 81.' },
+  { id: 'pw_sq10', deck: 'powers', prompt: '10² = ?', momSay: 'What is 10 squared?', answer: '100', numAnswer: '100', tip: '10 × 10 = 100.' },
   // Squares 11² to 25² + key 5-ending squares
   { id: 'pw_sq11', deck: 'powers', prompt: '11² = ?', momSay: 'What is 11 squared?', answer: '121', numAnswer: '121', tip: '11 × 11 = 121 (palindrome: 1-2-1).' },
   { id: 'pw_sq12', deck: 'powers', prompt: '12² = ?', momSay: 'What is 12 squared?', answer: '144', numAnswer: '144', tip: '12 × 12 = 144 (a gross = 12 dozen).' },
@@ -690,3 +770,122 @@ window.LIVE_GENERATORS = {
     }
   ]
 };
+
+// ============================================================================
+// 3. STUDY & CRAM MINI-TABLES (20 Bite-Sized Tables across 3 Progressive Levels)
+// ============================================================================
+window.STUDY_PACKS = [
+  // LEVEL 1: RAW INSTANT BASICS (Pure Muscle Memory)
+  {
+    id: 'p_addsub', level: 1, deck: 'arithmetic', emoji: '➕',
+    title: 'Quick Add & Subtract Bonds', sub: '7+8, 9+7, 15−8, 17−9',
+    cardIds: ['bs_a1','bs_a2','bs_a3','bs_a4','bs_a5','bs_a6','bs_s1','bs_s2','bs_s3','bs_s4','bs_s5','bs_s6']
+  },
+  {
+    id: 'p_mul25', level: 1, deck: 'arithmetic', emoji: '✖️',
+    title: 'Core Times: 3×, 4×, 5×', sub: '3×7 to 5×12',
+    cardIds: ['bs_m37','bs_m38','bs_m39','bs_m46','bs_m47','bs_m48','bs_m49','bs_m57','bs_m58','bs_m59','bs_m412','bs_m512']
+  },
+  {
+    id: 'p_mul69', level: 1, deck: 'arithmetic', emoji: '🔥',
+    title: 'Sticky Times: 6×, 7×, 8×, 9×', sub: '6×7, 7×8, 8×9, 7×12, 8×12',
+    cardIds: ['bs_m66','bs_m67','bs_m68','bs_m69','bs_m77','bs_m78','bs_m79','bs_m88','bs_m89','bs_m99','bs_m712','bs_m812']
+  },
+  {
+    id: 'p_mul1115', level: 1, deck: 'arithmetic', emoji: '⚡',
+    title: 'Extended Times: 12× to 16×', sub: '12×9, 13×7, 14×7, 15×8',
+    cardIds: ['bs_e126','bs_e129','bs_e134','bs_e136','bs_e137','bs_e144','bs_e146','bs_e147','bs_e154','bs_e156','bs_e158','bs_e165']
+  },
+  {
+    id: 'p_divcore', level: 1, deck: 'arithmetic', emoji: '➗',
+    title: 'Instant Clean Divisions', sub: '42÷7, 56÷7, 72÷8, 84÷7, 91÷7',
+    cardIds: ['bs_d42','bs_d48','bs_d54','bs_d56','bs_d63','bs_d72','bs_d84','bs_d96','bs_d108','bs_d91','bs_d78','bs_d846']
+  },
+
+  // LEVEL 2: MUST-KNOW NUMBER TABLES (GMAT Core Facts)
+  {
+    id: 'p_sq112', level: 2, deck: 'powers', emoji: '🚀',
+    title: 'Squares 3² to 12²', sub: '9 up to 144',
+    cardIds: ['pw_sq3','pw_sq4','pw_sq5','pw_sq6','pw_sq7','pw_sq8','pw_sq9','pw_sq10','pw_sq11','pw_sq12']
+  },
+  {
+    id: 'p_sq1325', level: 2, deck: 'powers', emoji: '🚀',
+    title: 'Squares 13²–25² & Ends-in-5', sub: '169 to 625 + 35², 45², 65²',
+    cardIds: ['pw_sq13','pw_sq14','pw_sq15','pw_sq16','pw_sq17','pw_sq18','pw_sq19','pw_sq20','pw_sq21','pw_sq22','pw_sq23','pw_sq24','pw_sq25','pw_sq35','pw_sq45','pw_sq65']
+  },
+  {
+    id: 'p_roots', level: 2, deck: 'powers', emoji: '√',
+    title: 'Square Roots & Estimates', sub: '√169–√625 + √2, √3, √5, √10',
+    cardIds: ['pw_rt169','pw_rt196','pw_rt225','pw_rt256','pw_rt289','pw_rt324','pw_rt361','pw_rt441','pw_rt484','pw_rt529','pw_rt576','pw_rt625','pw_est2','pw_est3','pw_est5','pw_est6','pw_est10']
+  },
+  {
+    id: 'p_cubes', level: 2, deck: 'powers', emoji: '🧊',
+    title: 'Cubes & Cube Roots (3³–9³)', sub: '27 to 729 both ways',
+    cardIds: ['pw_cb3','pw_cb4','pw_cb5','pw_cb6','pw_cb7','pw_cb8','pw_cb9','pw_cbrt125','pw_cbrt216','pw_cbrt343','pw_cbrt512','pw_cbrt729']
+  },
+  {
+    id: 'p_pow_fwd', level: 2, deck: 'powers', emoji: '🔋',
+    title: 'Powers of 2, 3, 4 & 5', sub: '2⁴–2¹⁰, 3⁴–3⁶, 4⁴, 4⁵, 5⁴',
+    cardIds: ['pw_2_4','pw_2_5','pw_2_6','pw_2_7','pw_2_8','pw_2_9','pw_2_10','pw_3_4','pw_3_5','pw_3_6','pw_4_4','pw_4_5','pw_5_4']
+  },
+  {
+    id: 'p_pow_back', level: 2, deck: 'powers', emoji: '🔄',
+    title: 'Backwards Base-Spotting', sub: '256=2^?, 243=3^?, 512=2^?, 343=7^?',
+    cardIds: ['pw_b64','pw_b128','pw_b256','pw_b512','pw_b1024','pw_b81','pw_b243','pw_b729','pw_b125','pw_b625','pw_b343']
+  },
+  {
+    id: 'p_dec_pow', level: 2, deck: 'powers', emoji: '🔬',
+    title: 'Decimal Squares & Roots', sub: '(0.2)², (0.3)³, √0.04, √0.0009',
+    cardIds: ['pw_dec02sq','pw_dec03sq','pw_dec005sq','pw_dec02cb','pw_dec03cb','pw_drt004','pw_drt009','pw_drt0009','pw_drt0016']
+  },
+  {
+    id: 'p_fdp_core', level: 2, deck: 'fdp', emoji: '🥧',
+    title: 'Thirds, Fifths & >100% Fractions', sub: '3/2, 5/4, 7/4, 4/3, 1/3..4/5',
+    cardIds: ['fdp_3_2','fdp_5_4','fdp_7_4','fdp_4_3','fdp_1_3','fdp_2_3','fdp_1_5','fdp_2_5','fdp_3_5','fdp_4_5','fdp_r125','fdp_r175','fdp_r133']
+  },
+  {
+    id: 'p_fdp_869', level: 2, deck: 'fdp', emoji: '🥧',
+    title: 'Eighths, Sixths & Ninths %', sub: '1/8–7/8, 1/6, 5/6, 1/9, 4/9',
+    cardIds: ['fdp_1_8','fdp_3_8','fdp_5_8','fdp_7_8','fdp_1_6','fdp_5_6','fdp_1_9','fdp_4_9','fdp_r375','fdp_r625','fdp_r875','fdp_r833']
+  },
+  {
+    id: 'p_fdp_adv', level: 2, deck: 'fdp', emoji: '🥧',
+    title: 'Sevenths, 11ths, 12ths & Small Units', sub: '1/7..3/7, 1/11..3/11, 1/12..1/50',
+    cardIds: ['fdp_1_7','fdp_2_7','fdp_3_7','fdp_1_11','fdp_2_11','fdp_3_11','fdp_1_12','fdp_5_12','fdp_1_15','fdp_1_16','fdp_1_20','fdp_1_25','fdp_1_40','fdp_1_50','fdp_r1818']
+  },
+  {
+    id: 'p_primes', level: 2, deck: 'traps', emoji: '🎯',
+    title: 'Fake Primes & Factorials', sub: '51, 57, 91, 119, 143 + 0! to 7!',
+    cardIds: ['tr_51','tr_57','tr_69','tr_87','tr_91','tr_111','tr_119','tr_133','tr_143','tr_161','tr_221','tr_89','tr_f0','tr_f3','tr_f4','tr_f5','tr_f6','tr_f7']
+  },
+
+  // LEVEL 3: GMAT SHORTCUTS, RULES & FORMULAS
+  {
+    id: 'p_frac_exp', level: 3, deck: 'powers', emoji: '⚡',
+    title: 'Fractional, Negative & Units-Digit Exponents', sub: '27^(2/3), (1/2)⁻³, units of 7⁴³',
+    cardIds: ['pw_f27_23','pw_f16_34','pw_f8_23','pw_f64_23','pw_n_half3','pw_n_23sq','pw_n_8_23','pw_n_9_half','pw_zero','pw_neg','pw_tower','pw_unit7','pw_unit3','pw_unit9','pw_unit_cyc']
+  },
+  {
+    id: 'p_pct_tricks', level: 3, deck: 'fdp', emoji: '💥',
+    title: 'Percent Traps, Zero-Shifts & Rule of 72', sub: '+20%/−20%, ÷0.25, 0.0004×50k',
+    cardIds: ['fdp_up20dn20','fdp_up25rev','fdp_dn20rev','fdp_up50rev','fdp_up10up20','fdp_up10dn10','fdp_moretrap','fdp_sci1','fdp_sci2','fdp_div025','fdp_div075','fdp_rule72'],
+    liveDecks: ['arithmetic', 'fdp']
+  },
+  {
+    id: 'p_traps_rules', level: 3, deck: 'traps', emoji: '🧠',
+    title: 'Divisibility, Trailing Zeros & Number Rules', sub: '25!, odd factors, x² < x, ÷11',
+    cardIds: ['tr_pcount','tr_p1','tr_zero_even','tr_z25','tr_z100','tr_div39','tr_div48','tr_div11','tr_term','tr_oddfac','tr_3consec','tr_xsqx','tr_numfac','tr_lcmgcd']
+  },
+  {
+    id: 'p_algebra', level: 3, deck: 'algebra', emoji: '🧩',
+    title: 'Algebra & Exponent Factoring', sub: 'a²−b², 2¹⁰−2⁹, |x−4|=7, Vieta',
+    cardIds: ['al_diffsq','al_sumtrap','al_minus2','al_exp1','al_exp2','al_exp3','al_exp4','al_sqrtx2','al_absdist','al_vieta','al_ineqflip','al_x2y2','al_harm'],
+    liveDecks: ['algebra']
+  },
+  {
+    id: 'p_wordstats', level: 3, deck: 'wordstats', emoji: '📊',
+    title: 'Work, Speed, Sets, Stats & Combos', sub: 'ab/(a+b), SD rules, nC2, seesaw',
+    cardIds: ['ws_workform','ws_avgspeed','ws_incl','ws_excl','ws_multcnt','ws_sum20','ws_sum100','ws_evenset','ws_sd_add','ws_sd_mul','ws_4c2','ws_5c2','ws_6c2','ws_7c2','ws_8c2','ws_10c2','ws_circ','ws_atleast1','ws_2sets','ws_seesaw'],
+    liveDecks: ['wordstats']
+  }
+];

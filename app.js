@@ -4,10 +4,13 @@
   const STORAGE_KEY = 'gmat_snap_state_v1';
 
   const defaultState = () => ({
+    homeTab: 'play',          // 'play' | 'study'
     mode: 'mom',              // 'mom' | 'solo'
     soloStyle: 'hybrid',      // 'hybrid' | 'flip'
     selectedDecks: ['arithmetic', 'powers', 'fdp', 'traps', 'algebra', 'wordstats'],
     roundType: '15',          // '10' | '15' | '25' | 'sprint'
+    quizLearnedOnly: false,
+    learnedPacks: [],         // array of STUDY_PACKS ids marked learned/crammed
     muted: false,
     bestStreak: 0,
     totalAnswered: 0,
@@ -22,7 +25,8 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       return Object.assign(defaultState(), parsed, {
-        cards: parsed.cards || {}
+        cards: parsed.cards || {},
+        learnedPacks: Array.isArray(parsed.learnedPacks) ? parsed.learnedPacks : []
       });
     } catch (e) {
       return defaultState();
@@ -161,6 +165,25 @@
   const deckMap = {};
   window.GMAT_DECKS.forEach(d => { deckMap[d.id] = d; });
 
+  const cardById = {};
+  window.FIXED_CARDS.forEach(c => { cardById[c.id] = c; });
+
+  const packById = {};
+  (window.STUDY_PACKS || []).forEach(p => { packById[p.id] = p; });
+
+  function getLearnedCardsAndLiveDecks() {
+    const idSet = new Set();
+    const liveSet = new Set();
+    state.learnedPacks.forEach(pid => {
+      const p = packById[pid];
+      if (!p) return;
+      (p.cardIds || []).forEach(id => idSet.add(id));
+      (p.liveDecks || []).forEach(d => liveSet.add(d));
+    });
+    const cards = Array.from(idSet).map(id => cardById[id]).filter(Boolean);
+    return { cards, liveDecks: Array.from(liveSet) };
+  }
+
   function getWeakCardPool() {
     return window.FIXED_CARDS.filter(c => {
       const rec = state.cards[c.id];
@@ -180,31 +203,10 @@
     return { total: fixed.length, mastered, weak };
   }
 
-  function drawNextCard(poolDecks, customCards, lastCardId) {
-    if (customCards && customCards.length > 0) {
-      const choices = customCards.length > 1
-        ? customCards.filter(c => c.id !== lastCardId)
-        : customCards;
-      return choices[Math.floor(Math.random() * choices.length)];
-    }
-
-    // Decide between live generator vs fixed memory card across selected decks
-    const activeDecks = poolDecks.length > 0 ? poolDecks : ['arithmetic'];
-    const pickedDeckId = activeDecks[Math.floor(Math.random() * activeDecks.length)];
-    const fixedInDeck = window.FIXED_CARDS.filter(c => c.deck === pickedDeckId);
-    const liveInDeck = window.LIVE_GENERATORS[pickedDeckId] || [];
-
-    // Pure live deck (Mental Math) or mixed deck (FDP, Algebra, Word/Stats ~38% live)
-    if (fixedInDeck.length === 0 || (liveInDeck.length > 0 && Math.random() < 0.38)) {
-      const gen = liveInDeck[Math.floor(Math.random() * liveInDeck.length)];
-      return gen();
-    }
-
-    // Weighted sample among fixed cards in this deck
-    const candidates = fixedInDeck.length > 1
-      ? fixedInDeck.filter(c => c.id !== lastCardId)
-      : fixedInDeck;
-
+  function weightedPick(pool, lastCardId) {
+    const candidates = pool.length > 1
+      ? pool.filter(c => c.id !== lastCardId)
+      : pool;
     let totalWeight = 0;
     const weighted = candidates.map(c => {
       const st = state.cards[c.id]?.status || 'new';
@@ -212,13 +214,45 @@
       totalWeight += w;
       return { card: c, w };
     });
-
     let r = Math.random() * totalWeight;
     for (const item of weighted) {
       r -= item.w;
       if (r <= 0) return item.card;
     }
     return weighted[weighted.length - 1].card;
+  }
+
+  function drawNextCard(poolDecks, customCards, lastCardId, learnedOnly = false) {
+    if (customCards && customCards.length > 0) {
+      return weightedPick(customCards, lastCardId);
+    }
+
+    // If "Quiz Only Learned Tables" is ON and user has at least 1 learned table
+    if (learnedOnly && state.learnedPacks.length > 0) {
+      const { cards, liveDecks } = getLearnedCardsAndLiveDecks();
+      if (liveDecks.length > 0 && (cards.length === 0 || Math.random() < 0.25)) {
+        const ld = liveDecks[Math.floor(Math.random() * liveDecks.length)];
+        const gens = window.LIVE_GENERATORS[ld] || [];
+        if (gens.length > 0) return gens[Math.floor(Math.random() * gens.length)]();
+      }
+      if (cards.length > 0) {
+        return weightedPick(cards, lastCardId);
+      }
+    }
+
+    // Standard deck selection across selected decks
+    const activeDecks = poolDecks.length > 0 ? poolDecks : ['arithmetic'];
+    const pickedDeckId = activeDecks[Math.floor(Math.random() * activeDecks.length)];
+    const fixedInDeck = window.FIXED_CARDS.filter(c => c.deck === pickedDeckId);
+    const liveInDeck = window.LIVE_GENERATORS[pickedDeckId] || [];
+
+    // Mix live random generators (~36% when available) with fixed cards
+    if (fixedInDeck.length === 0 || (liveInDeck.length > 0 && Math.random() < 0.36)) {
+      const gen = liveInDeck[Math.floor(Math.random() * liveInDeck.length)];
+      return gen();
+    }
+
+    return weightedPick(fixedInDeck, lastCardId);
   }
 
   // ==========================================================================
@@ -236,16 +270,25 @@
   function startRound(options = {}) {
     clearTimers();
     const customCards = options.customCards || null;
+    const cramPackId = options.cramPackId || null;
+    const activeMode = options.overrideMode || state.mode;
     const isSprint = !customCards && state.roundType === 'sprint';
     const targetCount = customCards
       ? customCards.length
       : isSprint ? 999 : parseInt(state.roundType, 10) || 15;
 
+    const shuffledCustom = customCards
+      ? [...customCards].sort(() => Math.random() - 0.5)
+      : null;
+
     session = {
-      mode: state.mode,
+      mode: activeMode,
       decks: [...state.selectedDecks],
+      learnedOnly: !customCards && state.quizLearnedOnly && state.learnedPacks.length > 0,
+      cramPackId,
+      cramRetries: {},
       customCards: customCards ? [...customCards] : null,
-      remainingCustom: customCards ? [...customCards] : null,
+      remainingCustom: shuffledCustom,
       isSprint,
       sprintSecondsLeft: 120,
       targetCount,
@@ -283,21 +326,19 @@
     clearInterval(cardTimerId);
     cardTimerId = null;
 
-    if (!session.isSprint && session.index >= session.targetCount) {
-      finishRound();
-      return;
-    }
-    if (session.remainingCustom && session.remainingCustom.length === 0) {
-      finishRound();
-      return;
-    }
-
-    const lastId = session.currentCard?.id || null;
     if (session.remainingCustom) {
-      const idx = Math.floor(Math.random() * session.remainingCustom.length);
-      session.currentCard = session.remainingCustom.splice(idx, 1)[0];
+      if (session.remainingCustom.length === 0) {
+        finishRound();
+        return;
+      }
+      session.currentCard = session.remainingCustom.shift();
     } else {
-      session.currentCard = drawNextCard(session.decks, null, lastId);
+      if (!session.isSprint && session.index >= session.targetCount) {
+        finishRound();
+        return;
+      }
+      const lastId = session.currentCard?.id || null;
+      session.currentCard = drawNextCard(session.decks, null, lastId, session.learnedOnly);
     }
 
     session.index++;
@@ -384,6 +425,17 @@
       state.cards[card.id] = prev;
     }
 
+    // Smart Cram Re-Queue: if slow/missed during a Mini-Table Cram, re-ask 2-3 cards later once!
+    if (session.cramPackId && grade !== 'fast' && session.remainingCustom) {
+      const tries = session.cramRetries[card.id] || 0;
+      if (tries < 1) {
+        session.cramRetries[card.id] = tries + 1;
+        const insertAt = Math.min(session.remainingCustom.length, 2);
+        session.remainingCustom.splice(insertAt, 0, card);
+        session.targetCount++;
+      }
+    }
+
     saveState();
   }
 
@@ -421,6 +473,11 @@
       showHome();
       return;
     }
+    // Auto-mark Mini-Table as Learned upon finishing a Cram round
+    if (session.cramPackId && !state.learnedPacks.includes(session.cramPackId)) {
+      state.learnedPacks.push(session.cramPackId);
+      saveState();
+    }
     SFX.finish();
     fireConfetti(65);
     renderSummaryScreen();
@@ -431,7 +488,7 @@
   // SCREEN NAVIGATION & UI RENDERING
   // ==========================================================================
   function showScreen(id) {
-    ['screen-home', 'screen-play', 'screen-summary'].forEach(s => {
+    ['screen-home', 'screen-study', 'screen-play', 'screen-summary'].forEach(s => {
       document.getElementById(s).classList.toggle('hidden', s !== id);
     });
   }
@@ -452,6 +509,18 @@
     const totalMastered = window.FIXED_CARDS.filter(c => state.cards[c.id]?.status === 'mastered').length;
     document.getElementById('mastery-pill').textContent = `🏆 ${totalMastered}/${totalFixed}`;
 
+    // Top Nav Tabs (Play Quiz vs Study & Cram)
+    const isStudy = state.homeTab === 'study';
+    document.getElementById('nav-tab-play').classList.toggle('active', !isStudy);
+    document.getElementById('nav-tab-study').classList.toggle('active', isStudy);
+    document.getElementById('panel-play-setup').classList.toggle('hidden', isStudy);
+    document.getElementById('panel-study-hub').classList.toggle('hidden', !isStudy);
+
+    if (isStudy) {
+      renderStudyHub();
+      return;
+    }
+
     // Mode tabs
     const tabMom = document.getElementById('tab-mode-mom');
     const tabSolo = document.getElementById('tab-mode-solo');
@@ -463,6 +532,29 @@
     soloRow.classList.toggle('hidden', state.mode !== 'solo');
     document.getElementById('chip-hybrid').classList.toggle('selected', state.soloStyle === 'hybrid');
     document.getElementById('chip-flip').classList.toggle('selected', state.soloStyle === 'flip');
+
+    // Quiz Learned Only Toggle
+    const learnedInfo = getLearnedCardsAndLiveDecks();
+    const hasLearned = state.learnedPacks.length > 0 && learnedInfo.cards.length > 0;
+    const learnedActive = state.quizLearnedOnly && hasLearned;
+    const learnedBtn = document.getElementById('btn-learned-toggle');
+    const learnedPill = document.getElementById('learned-toggle-pill');
+    const learnedSub = document.getElementById('learned-toggle-sub');
+    learnedBtn.classList.toggle('on', learnedActive);
+    if (learnedActive) {
+      learnedPill.textContent = 'ON';
+      learnedPill.style.background = '#6EE7B7';
+      learnedSub.textContent = `Quizzing ${state.learnedPacks.length} learned table${state.learnedPacks.length === 1 ? '' : 's'} (${learnedInfo.cards.length} cards)`;
+    } else if (hasLearned) {
+      learnedPill.textContent = 'OFF';
+      learnedPill.style.background = '#E4E4E7';
+      learnedSub.textContent = `Tap to quiz only your ${state.learnedPacks.length} learned table${state.learnedPacks.length === 1 ? '' : 's'}`;
+    } else {
+      learnedPill.textContent = '0 Learned';
+      learnedPill.style.background = '#FEF9C3';
+      learnedSub.textContent = 'Cram or mark a table in 📚 Study & Cram first!';
+    }
+    document.getElementById('decks-section').classList.toggle('hidden', learnedActive);
 
     // Deck grid
     const grid = document.getElementById('deck-grid');
@@ -962,7 +1054,9 @@
       ? (session.history.reduce((s, h) => s + h.sec, 0) / total).toFixed(1)
       : '0.0';
 
+    const cramPack = session.cramPackId ? packById[session.cramPackId] : null;
     document.getElementById('sum-headline').textContent =
+      cramPack ? `✅ "${cramPack.title}" Learned!` :
       fastCount === total ? 'Flawless Speed Round! 🔥' :
       fastCount >= total * 0.75 ? 'Sharp Reflexes! ⚡' :
       'Great Reps — Locks Getting Stronger! 💪';
@@ -1033,7 +1127,13 @@
       else if (rec.status === 'learning') learning.push(id);
       else if (rec.status === 'mastered') mastered.push(id);
     });
-    const payload = JSON.stringify({ w: weak, l: learning, m: mastered, b: state.bestStreak });
+    const payload = JSON.stringify({
+      w: weak,
+      l: learning,
+      m: mastered,
+      lp: state.learnedPacks,
+      b: state.bestStreak
+    });
     const b64 = btoa(unescape(encodeURIComponent(payload)))
       .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const base = window.location.href.split('#')[0];
@@ -1049,11 +1149,12 @@
       const payload = JSON.parse(decodeURIComponent(escape(atob(b64))));
       const wCount = (payload.w || []).length;
       const mCount = (payload.m || []).length;
+      const lpCount = (payload.lp || []).length;
 
       const modal = document.getElementById('modal-sync');
       document.getElementById('sync-modal-body').innerHTML = `
         <div style="font-size:15px; font-weight:800; line-height:1.45; margin-bottom:14px;">
-          Found shared progress link with <strong>${wCount} weak-spot cards</strong> and <strong>${mCount} mastered cards</strong>.
+          Found shared progress link with <strong>${lpCount} learned tables</strong>, <strong>${wCount} weak-spot cards</strong>, and <strong>${mCount} mastered cards</strong>.
           Load this onto this phone so you practice the exact right cards?
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -1071,6 +1172,11 @@
         (payload.m || []).forEach(id => { state.cards[id] = { status: 'mastered', fastStreak: 2, bestSec: null }; });
         (payload.l || []).forEach(id => { state.cards[id] = { status: 'learning', fastStreak: 1, bestSec: null }; });
         (payload.w || []).forEach(id => { state.cards[id] = { status: 'weak', fastStreak: 0, bestSec: null }; });
+        if (Array.isArray(payload.lp) && payload.lp.length > 0) {
+          const merged = new Set([...state.learnedPacks, ...payload.lp]);
+          state.learnedPacks = Array.from(merged);
+          state.quizLearnedOnly = true;
+        }
         if (payload.b && payload.b > state.bestStreak) state.bestStreak = payload.b;
         saveState();
         history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -1151,8 +1257,10 @@
     };
 
     document.getElementById('btn-reset-data').onclick = () => {
-      if (confirm('Reset all mastered & weak card stats on this phone?')) {
+      if (confirm('Reset all mastered, weak cards, and learned tables on this phone?')) {
         state.cards = {};
+        state.learnedPacks = [];
+        state.quizLearnedOnly = false;
         state.bestStreak = 0;
         state.totalAnswered = 0;
         saveState();
@@ -1281,6 +1389,194 @@
   // ==========================================================================
   // WIRE STATIC EVENT LISTENERS
   // ==========================================================================
+  // ==========================================================================
+  // STUDY & CRAM MINI-TABLES (COVER → PEEK → SHUFFLE → CRAM)
+  // ==========================================================================
+  let activeStudyPackId = null;
+  let activeStudyRows = [];
+  let studyCovered = false;
+  let studyPeeked = new Set();
+
+  function renderStudyHub() {
+    const packs = window.STUDY_PACKS || [];
+    const learnedCount = packs.filter(p => state.learnedPacks.includes(p.id)).length;
+    document.getElementById('study-progress-pill').textContent = `${learnedCount} / ${packs.length} Learned`;
+
+    const levelMeta = [
+      { level: 1, title: 'Level 1 · Raw Instant Basics', sub: 'Pure muscle memory (+ − × ÷)' },
+      { level: 2, title: 'Level 2 · Must-Know Number Tables', sub: 'Squares, roots, powers, fractions, primes' },
+      { level: 3, title: 'Level 3 · GMAT Shortcuts & Formulas', sub: 'Percent traps, algebra, work, speed & stats' }
+    ];
+
+    const listEl = document.getElementById('study-levels-list');
+    listEl.innerHTML = '';
+
+    levelMeta.forEach(lm => {
+      const group = packs.filter(p => p.level === lm.level);
+      const sec = document.createElement('div');
+      sec.innerHTML = `
+        <div class="section-head" style="margin-bottom:6px;">
+          <span class="section-label">${escapeHtml(lm.title)}</span>
+          <span style="font-size:10.5px; font-weight:700; color:var(--subtle);">${escapeHtml(lm.sub)}</span>
+        </div>
+        <div class="pack-group" style="display:flex; flex-direction:column; gap:8px;"></div>
+      `;
+      const container = sec.querySelector('.pack-group');
+
+      group.forEach(p => {
+        const deck = deckMap[p.deck] || window.GMAT_DECKS[0];
+        const isLearned = state.learnedPacks.includes(p.id);
+        const cards = (p.cardIds || []).map(id => cardById[id]).filter(Boolean);
+        const masteredInPack = cards.filter(c => state.cards[c.id]?.status === 'mastered').length;
+
+        const btn = document.createElement('button');
+        btn.className = 'pack-row-btn';
+        btn.style.background = isLearned ? deck.soft : '#FFFFFF';
+        btn.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <span style="width:34px; height:34px; border-radius:11px; border:2px solid var(--ink); background:${deck.color}; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;">${p.emoji}</span>
+            <div style="min-width:0;">
+              <div style="font-size:13.5px; font-weight:900; line-height:1.2;">${escapeHtml(p.title)}</div>
+              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:2px;">
+                ${escapeHtml(p.sub)} · ${cards.length} rows
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0;">
+            ${isLearned
+              ? `<span class="ink-pill" style="background:var(--c-fdp); font-size:10.5px; padding:2px 8px;">✅ Learned</span>`
+              : `<span class="ink-pill" style="background:var(--paper); font-size:10.5px; padding:2px 8px;">Study →</span>`
+            }
+            ${masteredInPack > 0 ? `<span class="mono" style="font-size:10px; font-weight:800; color:var(--muted);">${masteredInPack}/${cards.length} instant</span>` : ''}
+          </div>
+        `;
+        btn.onclick = () => openStudyPack(p.id);
+        container.appendChild(btn);
+      });
+
+      listEl.appendChild(sec);
+    });
+  }
+
+  function openStudyPack(packId) {
+    const pack = packById[packId];
+    if (!pack) return;
+    SFX.tap();
+    activeStudyPackId = packId;
+    activeStudyRows = (pack.cardIds || []).map(id => cardById[id]).filter(Boolean);
+    studyCovered = false;
+    studyPeeked = new Set();
+    renderStudyPackScreen();
+    showScreen('screen-study');
+  }
+
+  function renderStudyPackScreen() {
+    const pack = packById[activeStudyPackId];
+    if (!pack) return;
+    const deck = deckMap[pack.deck] || window.GMAT_DECKS[0];
+    const isLearned = state.learnedPacks.includes(pack.id);
+
+    const pill = document.getElementById('study-pack-pill');
+    pill.textContent = `${pack.emoji} ${pack.title}`;
+    pill.style.background = deck.color;
+
+    const markBtn = document.getElementById('btn-study-mark');
+    markBtn.textContent = isLearned ? '✅ Learned' : '○ Mark Learned';
+    markBtn.style.background = isLearned ? '#6EE7B7' : '#FFFFFF';
+
+    const coverBtn = document.getElementById('btn-study-cover');
+    coverBtn.textContent = studyCovered ? '👀 Show All Answers' : '🙈 Cover Answers';
+    coverBtn.style.background = studyCovered ? '#FDE047' : '#7DD3FC';
+
+    const box = document.getElementById('study-rows-card');
+    box.innerHTML = '';
+
+    activeStudyRows.forEach((card, idx) => {
+      const isHidden = studyCovered && !studyPeeked.has(idx);
+      const cleanPrompt = card.prompt.replace(/\s*=\s*\?$/, '');
+      const row = document.createElement('div');
+      row.className = 'study-row';
+      row.innerHTML = `
+        <div class="study-row-main">
+          <span class="study-q">${escapeHtml(cleanPrompt)}</span>
+          ${isHidden
+            ? `<span class="study-cover-pill">Tap to Peek</span>`
+            : `<span class="study-ans-pill mono">${escapeHtml(card.answer)}</span>`
+          }
+        </div>
+        ${(!isHidden && pack.level >= 2) ? `<div class="study-tip-line">💡 ${escapeHtml(card.tip)}</div>` : ''}
+      `;
+      row.onclick = () => {
+        if (!studyCovered) return;
+        SFX.tap();
+        if (studyPeeked.has(idx)) studyPeeked.delete(idx);
+        else studyPeeked.add(idx);
+        renderStudyPackScreen();
+      };
+      box.appendChild(row);
+    });
+  }
+
+  // ==========================================================================
+  // WIRE STATIC EVENT LISTENERS
+  // ==========================================================================
+  document.getElementById('nav-tab-play').onclick = () => {
+    SFX.tap(); state.homeTab = 'play'; saveState(); renderHomeScreen();
+  };
+  document.getElementById('nav-tab-study').onclick = () => {
+    SFX.tap(); state.homeTab = 'study'; saveState(); renderHomeScreen();
+  };
+  document.getElementById('btn-learned-toggle').onclick = () => {
+    SFX.tap();
+    if (state.learnedPacks.length === 0) {
+      state.homeTab = 'study';
+      saveState();
+      renderHomeScreen();
+      return;
+    }
+    state.quizLearnedOnly = !state.quizLearnedOnly;
+    saveState();
+    renderHomeScreen();
+  };
+
+  document.getElementById('btn-study-back').onclick = () => {
+    SFX.tap();
+    state.homeTab = 'study';
+    showHome();
+  };
+  document.getElementById('btn-study-mark').onclick = () => {
+    if (!activeStudyPackId) return;
+    if (state.learnedPacks.includes(activeStudyPackId)) {
+      SFX.tap();
+      state.learnedPacks = state.learnedPacks.filter(id => id !== activeStudyPackId);
+    } else {
+      SFX.fast();
+      state.learnedPacks.push(activeStudyPackId);
+    }
+    saveState();
+    renderStudyPackScreen();
+  };
+  document.getElementById('btn-study-cover').onclick = () => {
+    SFX.tap();
+    studyCovered = !studyCovered;
+    studyPeeked = new Set();
+    renderStudyPackScreen();
+  };
+  document.getElementById('btn-study-shuffle').onclick = () => {
+    SFX.tap();
+    activeStudyRows.sort(() => Math.random() - 0.5);
+    studyPeeked = new Set();
+    renderStudyPackScreen();
+  };
+  document.getElementById('btn-cram-solo').onclick = () => {
+    if (!activeStudyPackId || activeStudyRows.length === 0) return;
+    startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'solo' });
+  };
+  document.getElementById('btn-cram-mom').onclick = () => {
+    if (!activeStudyPackId || activeStudyRows.length === 0) return;
+    startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'mom' });
+  };
+
   document.getElementById('tab-mode-mom').onclick = () => {
     SFX.tap(); state.mode = 'mom'; saveState(); renderHomeScreen();
   };

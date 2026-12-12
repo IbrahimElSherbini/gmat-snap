@@ -37,59 +37,121 @@
       </div>
     </header>
 
-    <!-- Mode Switch -->
-    <div class="mode-switch">
-      <button id="tab-mode-mom" class="mode-tab active-mom">
-        <span class="mode-tab-title">👩‍👦 Mom Quiz</span>
-        <span class="mode-tab-desc">2-player coach card</span>
+    <!-- Primary Tab Switcher: Play Quiz vs Study & Cram -->
+    <div class="top-nav-tabs">
+      <button id="nav-tab-play" class="nav-tab active">🎮 Play Quiz</button>
+      <button id="nav-tab-study" class="nav-tab">📚 Study &amp; Cram</button>
+    </div>
+
+    <!-- ==================== TAB A: PLAY QUIZ SETUP ==================== -->
+    <div id="panel-play-setup" style="flex:1; display:flex; flex-direction:column;">
+      <!-- Mode Switch -->
+      <div class="mode-switch">
+        <button id="tab-mode-mom" class="mode-tab active-mom">
+          <span class="mode-tab-title">👩‍👦 Mom Quiz</span>
+          <span class="mode-tab-desc">2-player coach card</span>
+        </button>
+        <button id="tab-mode-solo" class="mode-tab">
+          <span class="mode-tab-title">⚡ Solo Drill</span>
+          <span class="mode-tab-desc">1-player speed pad</span>
+        </button>
+      </div>
+
+      <!-- Solo Input Style (only shown in Solo Mode) -->
+      <div id="solo-style-wrap" class="hidden" style="margin-bottom:12px;">
+        <div class="section-head" style="margin-top:0;">
+          <span class="section-label">Solo Input Style</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button id="chip-hybrid" class="chip-btn selected">🔢 Keypad + Flip</button>
+          <button id="chip-flip" class="chip-btn">🃏 Flip All Cards</button>
+        </div>
+      </div>
+
+      <!-- Quiz Learned Only Toggle -->
+      <button id="btn-learned-toggle" class="learned-banner">
+        <div>
+          <div style="font-size:13px; font-weight:900;">🎯 Quiz Only Learned Tables</div>
+          <div id="learned-toggle-sub" style="font-size:11px; font-weight:700; color:var(--muted);">Off · Quizzing all selected decks</div>
+        </div>
+        <span id="learned-toggle-pill" class="ink-pill" style="background:#E4E4E7;">OFF</span>
       </button>
-      <button id="tab-mode-solo" class="mode-tab">
-        <span class="mode-tab-title">⚡ Solo Drill</span>
-        <span class="mode-tab-desc">1-player speed pad</span>
+
+      <!-- Weak Spots Quick Banner -->
+      <button id="btn-weak-drill" class="weak-banner hidden">
+        <div>
+          <div style="font-size:13px; font-weight:900;">🎯 Drill My Weak Spots</div>
+          <div style="font-size:11px; font-weight:700; color:var(--muted);">Practice only cards marked Slow or Missed</div>
+        </div>
+        <span id="weak-count-label" class="ink-pill" style="background:var(--white);">0 cards →</span>
+      </button>
+
+      <!-- 6 Candy Decks -->
+      <div id="decks-section">
+        <div class="section-head">
+          <span class="section-label">Choose Decks (Tap to Mix)</span>
+          <button id="btn-select-all" class="mini-link">Toggle All</button>
+        </div>
+        <div id="deck-grid" class="deck-grid"></div>
+      </div>
+
+      <!-- Round Length -->
+      <div class="section-head">
+        <span class="section-label">Round Length</span>
+      </div>
+      <div class="chips-row">
+        <button id="rt-10" class="chip-btn">10 Cards</button>
+        <button id="rt-15" class="chip-btn selected">15 Cards</button>
+        <button id="rt-25" class="chip-btn">25 Cards</button>
+        <button id="rt-sprint" class="chip-btn">⚡ 2m</button>
+      </div>
+
+      <button id="btn-start-round" class="start-cta">
+        Start Mom Quiz (15 Cards) →
       </button>
     </div>
 
-    <!-- Solo Input Style (only shown in Solo Mode) -->
-    <div id="solo-style-wrap" class="hidden" style="margin-bottom:12px;">
-      <div class="section-head" style="margin-top:0;">
-        <span class="section-label">Solo Input Style</span>
+    <!-- ==================== TAB B: STUDY & CRAM HUB ==================== -->
+    <div id="panel-study-hub" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <div class="ink-box-sm" style="padding:11px 13px; background:#FEF9C3; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div>
+          <div style="font-size:13.5px; font-weight:900;">Pick a Mini-Table to Memorize</div>
+          <div style="font-size:11.5px; font-weight:700; color:var(--muted);">Cover → Peek → Shuffle → 1-Min Cram!</div>
+        </div>
+        <span id="study-progress-pill" class="ink-pill mono" style="background:var(--c-fdp);">0 / 21</span>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button id="chip-hybrid" class="chip-btn selected">🔢 Keypad + Flip</button>
-        <button id="chip-flip" class="chip-btn">🃏 Flip All Cards</button>
-      </div>
+
+      <div id="study-levels-list" style="display:flex; flex-direction:column; gap:14px; padding-bottom:12px;"></div>
+    </div>
+  </main>
+
+  <!-- ==================== SCREEN 1B: MINI-TABLE STUDY & CRAM ==================== -->
+  <main id="screen-study" class="app-shell hidden">
+    <div class="play-top">
+      <button id="btn-study-back" class="icon-btn" title="Back to Tables">←</button>
+      <span id="study-pack-pill" class="ink-pill" style="background:#FDE047;">Table</span>
+      <button id="btn-study-mark" class="ink-pill" style="background:var(--white); cursor:pointer;">○ Mark Learned</button>
     </div>
 
-    <!-- Weak Spots Quick Banner -->
-    <button id="btn-weak-drill" class="weak-banner hidden">
-      <div>
-        <div style="font-size:13px; font-weight:900;">🎯 Drill My Weak Spots</div>
-        <div style="font-size:11px; font-weight:700; color:var(--muted);">Practice only cards marked Slow or Missed</div>
-      </div>
-      <span id="weak-count-label" class="ink-pill" style="background:var(--white);">0 cards →</span>
-    </button>
-
-    <!-- 6 Candy Decks -->
-    <div class="section-head">
-      <span class="section-label">Choose Decks (Tap to Mix)</span>
-      <button id="btn-select-all" class="mini-link">Toggle All</button>
-    </div>
-    <div id="deck-grid" class="deck-grid"></div>
-
-    <!-- Round Length -->
-    <div class="section-head">
-      <span class="section-label">Round Length</span>
-    </div>
-    <div class="chips-row">
-      <button id="rt-10" class="chip-btn">10 Cards</button>
-      <button id="rt-15" class="chip-btn selected">15 Cards</button>
-      <button id="rt-25" class="chip-btn">25 Cards</button>
-      <button id="rt-sprint" class="chip-btn">⚡ 2m</button>
+    <div class="study-toolbar">
+      <button id="btn-study-cover" class="ink-btn-sm" style="padding:10px 8px; background:var(--c-powers); font-size:13px;">
+        🙈 Cover Answers
+      </button>
+      <button id="btn-study-shuffle" class="ink-btn-sm" style="padding:10px 8px; background:var(--white); font-size:13px;">
+        🔀 Shuffle Order
+      </button>
     </div>
 
-    <button id="btn-start-round" class="start-cta">
-      Start Mom Quiz (15 Cards) →
-    </button>
+    <div id="study-rows-card" class="ink-box study-table-card"></div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+      <button id="btn-cram-solo" class="ink-btn" style="padding:14px 8px; background:var(--ink); color:var(--paper); font-size:13.5px; text-transform:uppercase;">
+        ⚡ Solo Cram
+      </button>
+      <button id="btn-cram-mom" class="ink-btn" style="padding:14px 8px; background:var(--c-fdp); font-size:13.5px; text-transform:uppercase;">
+        👩‍👦 Mom Cram
+      </button>
+    </div>
   </main>
 
   <!-- ==================== SCREEN 2: PLAY ==================== -->
