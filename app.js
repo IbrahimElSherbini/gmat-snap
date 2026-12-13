@@ -3,10 +3,13 @@
 (function () {
   const STORAGE_KEY = 'gmat_snap_state_v1';
 
+  const isWideBoot = typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 900px)').matches;
+
   const defaultState = () => ({
     homeTab: 'play',          // 'play' | 'study'
-    mode: 'mom',              // 'mom' | 'solo'
+    mode: isWideBoot ? 'solo' : 'mom', // Laptop defaults to Solo Drill; Phone defaults to Mom Quiz
     soloStyle: 'hybrid',      // 'hybrid' | 'flip'
+    studyLevelFilter: 'all',  // 'all' | '1' | '2' | '3'
     selectedDecks: ['arithmetic', 'powers', 'fdp', 'traps', 'algebra', 'wordstats'],
     roundType: '15',          // '10' | '15' | '25' | 'sprint'
     quizLearnedOnly: false,
@@ -849,32 +852,40 @@
         const allowNeg = String(card.numAnswer).startsWith('-');
         const allowDot = String(card.numAnswer).includes('.');
         const unitLabel = card.unit ? ` ${card.unit}` : '';
+        const onDesktop = isDesktopWide();
+        const hidePadOnDesktop = onDesktop && !session.showDesktopPad;
 
         const wrap = document.createElement('div');
         wrap.className = 'pop-in';
         wrap.style.cssText = 'flex:1; display:flex; flex-direction:column; justify-content:space-between;';
         wrap.innerHTML = `
-          <div class="ink-box" style="padding:16px; margin-bottom:10px; text-align:center;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <div class="ink-box ${onDesktop ? 'desktop-solo-stage' : ''}" style="padding:18px; margin-bottom:10px; text-align:center;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
               <span class="ink-pill" style="background:${deck.color};">${deck.emoji} ${escapeHtml(deck.name)}</span>
-              <span id="live-stopwatch" class="ink-pill mono" style="background:#6EE7B7; font-size:13px;">00.0s</span>
+              <span id="live-stopwatch" class="ink-pill mono" style="background:#6EE7B7; font-size:13.5px;">00.0s</span>
             </div>
-            <div style="font-size:25px; font-weight:900; line-height:1.2; margin:8px 0 6px;">
+            <div style="font-size:${onDesktop ? '36px' : '25px'}; font-weight:900; line-height:1.18; margin:${onDesktop ? '18px 0 14px' : '8px 0 6px'};">
               ${escapeHtml(card.prompt)}
             </div>
-            <div id="solo-num-box" class="solo-display mono">
+            <div id="solo-num-box" class="solo-display mono" style="${onDesktop ? 'font-size:32px; padding:13px 24px; min-width:200px;' : ''}">
               <span id="solo-typed-text">${session.typedVal || '_'}</span><span style="opacity:0.55; font-size:18px;">${escapeHtml(unitLabel)}</span>
             </div>
-            <div style="display:flex; justify-content:center; gap:8px; margin-top:8px;">
-              <button id="btn-solo-hint" class="ink-btn-sm" style="background:var(--paper); padding:5px 10px; font-size:11.5px;">💡 Hint</button>
-              <button id="btn-solo-reveal" class="ink-btn-sm" style="background:var(--c-traps-soft); padding:5px 10px; font-size:11.5px;">👀 Reveal</button>
+            ${onDesktop ? `
+              <div style="font-size:12px; font-weight:800; color:var(--muted); margin-top:10px;">
+                ⌨️ Type digits on your keyboard — auto-advances the instant it matches!
+              </div>
+            ` : ''}
+            <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap;">
+              <button id="btn-solo-hint" class="ink-btn-sm" style="background:var(--paper); padding:6px 12px; font-size:12px;">💡 Hint <span class="kbd-hint">H</span></button>
+              <button id="btn-solo-reveal" class="ink-btn-sm" style="background:var(--c-traps-soft); padding:6px 12px; font-size:12px;">👀 Reveal <span class="kbd-hint">Enter</span></button>
+              ${onDesktop ? `<button id="btn-toggle-dt-pad" class="mini-link" style="font-size:11.5px;">${hidePadOnDesktop ? '🔢 Show Keypad' : '🙈 Hide Keypad'}</button>` : ''}
             </div>
-            <div id="solo-hint-box" class="coach-box ${session.hintPeeked ? '' : 'hidden'}" style="text-align:left; margin-top:9px;">
-              <div class="coach-text" style="font-size:12.5px;">${escapeHtml(card.tip)}</div>
+            <div id="solo-hint-box" class="coach-box ${session.hintPeeked ? '' : 'hidden'}" style="text-align:left; margin-top:11px;">
+              <div class="coach-text" style="font-size:13px;">${escapeHtml(card.tip)}</div>
             </div>
           </div>
 
-          <div class="keypad-grid">
+          <div class="keypad-grid ${hidePadOnDesktop ? 'desktop-hidden-pad' : ''}">
             ${['1','2','3','4','5','6','7','8','9'].map(n =>
               `<button class="key-btn" data-key="${n}">${n}</button>`
             ).join('')}
@@ -886,6 +897,14 @@
           </div>
         `;
         stage.appendChild(wrap);
+
+        const dtPadBtn = document.getElementById('btn-toggle-dt-pad');
+        if (dtPadBtn) {
+          dtPadBtn.onclick = () => {
+            session.showDesktopPad = !session.showDesktopPad;
+            renderPlayScreen();
+          };
+        }
 
         document.getElementById('btn-solo-hint').onclick = () => {
           SFX.tap();
@@ -1541,39 +1560,56 @@
   function renderStudyHub() {
     const packs = window.STUDY_PACKS || [];
     const learnedCount = packs.filter(p => state.learnedPacks.includes(p.id)).length;
-    document.getElementById('study-progress-pill').textContent = `${learnedCount} / ${packs.length} Learned`;
+    document.getElementById('study-progress-pill').textContent = `${learnedCount} / ${packs.length}`;
+
+    const filterLvl = state.studyLevelFilter || 'all';
+    document.querySelectorAll('#study-level-tabs .lvl-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lvl === filterLvl);
+      btn.onclick = () => {
+        SFX.tap();
+        state.studyLevelFilter = btn.dataset.lvl;
+        saveState();
+        renderStudyHub();
+      };
+    });
 
     // On laptop widescreen, make sure a default pack is pre-loaded in the right split-pane!
-    if (isDesktopWide() && (!activeStudyPackId || !packById[activeStudyPackId]) && packs.length > 0) {
-      const firstUnlearned = packs.find(p => !state.learnedPacks.includes(p.id)) || packs[0];
-      loadPackIntoActiveState(firstUnlearned.id);
+    const visiblePacks = filterLvl === 'all' ? packs : packs.filter(p => String(p.level) === filterLvl);
+    if (isDesktopWide() && packs.length > 0) {
+      if (!activeStudyPackId || !packById[activeStudyPackId]) {
+        const firstUnlearned = visiblePacks.find(p => !state.learnedPacks.includes(p.id)) || visiblePacks[0] || packs[0];
+        loadPackIntoActiveState(firstUnlearned.id);
+      }
     }
 
     const levelMeta = [
-      { level: 1, title: 'Level 1 · Raw Instant Basics', sub: 'Pure muscle memory (+ − × ÷)' },
-      { level: 2, title: 'Level 2 · Must-Know Number Tables', sub: 'Squares, roots, powers, fractions, primes' },
-      { level: 3, title: 'Level 3 · GMAT Shortcuts & Formulas', sub: 'Percent traps, algebra, work, speed & stats' }
+      { level: 1, title: 'Level 1 · Raw Instant Basics' },
+      { level: 2, title: 'Level 2 · Must-Know Number Tables' },
+      { level: 3, title: 'Level 3 · GMAT Shortcuts & Formulas' }
     ];
 
     const listEl = document.getElementById('study-levels-list');
     listEl.innerHTML = '';
+    const onDesktop = isDesktopWide();
 
     levelMeta.forEach(lm => {
+      if (filterLvl !== 'all' && String(lm.level) !== filterLvl) return;
       const group = packs.filter(p => p.level === lm.level);
+      const doneInLvl = group.filter(p => state.learnedPacks.includes(p.id)).length;
       const sec = document.createElement('div');
       sec.innerHTML = `
         <div class="section-head" style="margin-bottom:6px;">
           <span class="section-label">${escapeHtml(lm.title)}</span>
-          <span style="font-size:10.5px; font-weight:700; color:var(--subtle);">${escapeHtml(lm.sub)}</span>
+          <span class="mono" style="font-size:10.5px; font-weight:800; color:var(--subtle);">${doneInLvl}/${group.length}</span>
         </div>
-        <div class="pack-group" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div class="pack-group" style="display:flex; flex-direction:column; gap:7px;"></div>
       `;
       const container = sec.querySelector('.pack-group');
 
       group.forEach(p => {
         const deck = deckMap[p.deck] || window.GMAT_DECKS[0];
         const isLearned = state.learnedPacks.includes(p.id);
-        const isSelected = isDesktopWide() && activeStudyPackId === p.id;
+        const isSelected = onDesktop && activeStudyPackId === p.id;
         const cards = (p.cardIds || []).map(id => cardById[id]).filter(Boolean);
         const masteredInPack = cards.filter(c => state.cards[c.id]?.status === 'mastered').length;
 
@@ -1581,21 +1617,22 @@
         btn.className = 'pack-row-btn' + (isSelected ? ' selected-pack' : '');
         btn.style.background = isSelected ? deck.color : (isLearned ? deck.soft : '#FFFFFF');
         btn.innerHTML = `
-          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-            <span style="width:34px; height:34px; border-radius:11px; border:2px solid var(--ink); background:${isSelected ? '#FFFFFF' : deck.color}; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;">${p.emoji}</span>
+          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+            <span style="width:30px; height:30px; border-radius:9px; border:1.8px solid var(--ink); background:${isSelected ? '#FFFFFF' : deck.color}; display:flex; align-items:center; justify-content:center; font-size:14.5px; flex-shrink:0;">${p.emoji}</span>
             <div style="min-width:0;">
-              <div style="font-size:13.5px; font-weight:900; line-height:1.2;">${escapeHtml(p.title)}</div>
-              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:2px;">
-                ${escapeHtml(p.sub)} · ${cards.length} rows
+              <div style="font-size:13px; font-weight:900; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.title)}</div>
+              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${escapeHtml(p.sub)}
               </div>
             </div>
           </div>
-          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0;">
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
             ${isLearned
-              ? `<span class="ink-pill" style="background:var(--c-fdp); font-size:10.5px; padding:2px 8px;">✅ Learned</span>`
-              : `<span class="ink-pill" style="background:var(--paper); font-size:10.5px; padding:2px 8px;">Study →</span>`
+              ? `<span class="ink-pill" style="background:var(--c-fdp); font-size:10px; padding:2px 7px;">✅</span>`
+              : isSelected
+                ? `<span class="mono" style="font-size:11px; font-weight:900;">▶</span>`
+                : `<span class="mono" style="font-size:10.5px; font-weight:800; color:var(--subtle);">${masteredInPack > 0 ? `${masteredInPack}/` : ''}${cards.length}</span>`
             }
-            ${masteredInPack > 0 ? `<span class="mono" style="font-size:10px; font-weight:800; color:var(--muted);">${masteredInPack}/${cards.length} instant</span>` : ''}
           </div>
         `;
         btn.onclick = () => openStudyPack(p.id);
@@ -1605,7 +1642,7 @@
       listEl.appendChild(sec);
     });
 
-    if (isDesktopWide()) {
+    if (onDesktop) {
       renderDesktopStudyPane();
     }
   }
@@ -1678,40 +1715,51 @@
     if (!pack) { pane.innerHTML = ''; return; }
     const deck = deckMap[pack.deck] || window.GMAT_DECKS[0];
     const isLearned = state.learnedPacks.includes(pack.id);
+    const masteredCount = activeStudyRows.filter(c => state.cards[c.id]?.status === 'mastered').length;
 
     pane.innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
-        <span class="ink-pill" style="background:${deck.color}; font-size:13.5px; padding:5px 13px;">
-          ${pack.emoji} ${escapeHtml(pack.title)}
-        </span>
-        <button id="dt-study-mark" class="ink-pill" style="background:${isLearned ? '#6EE7B7' : '#FFFFFF'}; cursor:pointer;">
-          ${isLearned ? '✅ Learned' : '○ Mark Learned'} <span class="kbd-hint">M</span>
-        </button>
+      <div class="dt-pane-header">
+        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+          <span style="width:42px; height:42px; border-radius:13px; border:2px solid var(--ink); box-shadow:2px 2px 0 var(--ink); background:${deck.color}; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;">
+            ${pack.emoji}
+          </span>
+          <div style="min-width:0;">
+            <div style="font-size:19px; font-weight:900; letter-spacing:-0.02em; line-height:1.15;">${escapeHtml(pack.title)}</div>
+            <div style="font-size:12px; font-weight:700; color:var(--muted); margin-top:2px;">
+              Level ${pack.level} · ${activeStudyRows.length} items · ${masteredCount}/${activeStudyRows.length} instant
+            </div>
+          </div>
+        </div>
+
+        <div class="dt-pane-actions">
+          <button id="dt-study-cover" class="ink-btn-sm" style="padding:8px 13px; background:${studyCovered ? '#FDE047' : 'var(--c-powers)'}; font-size:12.5px;">
+            ${studyCovered ? '👀 Show All' : '🙈 Cover Answers'} <span class="kbd-hint">C</span>
+          </button>
+          <button id="dt-study-shuffle" class="ink-btn-sm" style="padding:8px 13px; background:var(--white); font-size:12.5px;">
+            🔀 Shuffle <span class="kbd-hint">S</span>
+          </button>
+          <button id="dt-study-mark" class="ink-btn-sm" style="padding:8px 13px; background:${isLearned ? '#6EE7B7' : 'var(--white)'}; font-size:12.5px;">
+            ${isLearned ? '✅ Learned' : '○ Mark Learned'} <span class="kbd-hint">M</span>
+          </button>
+        </div>
       </div>
 
-      <div class="study-toolbar">
-        <button id="dt-study-cover" class="ink-btn-sm" style="padding:10px 8px; background:${studyCovered ? '#FDE047' : 'var(--c-powers)'}; font-size:13px;">
-          ${studyCovered ? '👀 Show All Answers' : '🙈 Cover Answers'} <span class="kbd-hint">C</span>
-        </button>
-        <button id="dt-study-shuffle" class="ink-btn-sm" style="padding:10px 8px; background:var(--white); font-size:13px;">
-          🔀 Shuffle Order <span class="kbd-hint">S</span>
-        </button>
+      <div class="dt-rows-scroll">
+        <div id="dt-study-rows" class="dt-rows-grid"></div>
       </div>
 
-      <div id="dt-study-rows" class="study-table-card"></div>
-
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px; font-size:11px; font-weight:800; color:var(--muted);">
-        <span>⌨️ ↑/↓ + Space to peek rows · C cover · S shuffle</span>
-        <span>${activeStudyRows.length} rows</span>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-        <button id="dt-cram-solo" class="ink-btn" style="padding:13px 8px; background:var(--ink); color:var(--paper); font-size:13.5px; text-transform:uppercase;">
-          ⚡ Solo Cram <span class="kbd-hint">Enter</span>
-        </button>
-        <button id="dt-cram-mom" class="ink-btn" style="padding:13px 8px; background:var(--c-fdp); font-size:13.5px; text-transform:uppercase;">
-          👩‍👦 Mom Cram
-        </button>
+      <div class="dt-pane-footer">
+        <div style="font-size:11.5px; font-weight:800; color:var(--muted);">
+          ⌨️ <strong>C</strong> Cover · <strong>S</strong> Shuffle · <strong>↑/↓ + Space</strong> Peek · <strong>Enter</strong> Cram
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button id="dt-cram-mom" class="ink-btn-sm" style="padding:10px 15px; background:var(--paper); font-size:12.5px;">
+            👩‍👦 Mom Cram
+          </button>
+          <button id="dt-cram-solo" class="ink-btn" style="padding:11px 20px; background:var(--ink); color:var(--paper); font-size:13.5px; text-transform:uppercase;">
+            ⚡ Cram This Table <span class="kbd-hint">Enter</span>
+          </button>
+        </div>
       </div>
     `;
 
