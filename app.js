@@ -574,8 +574,8 @@
   // SCREEN NAVIGATION & HOME RENDERING
   // ==========================================================================
   function showScreen(id) {
-    ['screen-home', 'screen-study', 'screen-play', 'screen-summary'].forEach(s => {
-      document.getElementById(s).classList.toggle('hidden', s !== id);
+    ['screen-home', 'screen-study', 'screen-play', 'screen-summary', 'screen-basics-play'].forEach(s => {
+      document.getElementById(s)?.classList.toggle('hidden', s !== id);
     });
   }
 
@@ -586,6 +586,14 @@
     showScreen('screen-home');
   }
 
+  window.GMAT_APP = {
+    showBasicsHome: () => {
+      state.homeTab = 'basics';
+      saveState();
+      showHome();
+    }
+  };
+
   function renderHomeScreen() {
     document.getElementById('btn-mute').textContent = state.muted ? '🔇' : '🔊';
 
@@ -593,11 +601,22 @@
     const totalMastered = window.FIXED_CARDS.filter(c => state.cards[c.id]?.status === 'mastered').length;
     document.getElementById('mastery-pill').textContent = `🏆 ${totalMastered}/${totalFixed}`;
 
+    const isBasics = state.homeTab === 'basics';
     const isStudy = state.homeTab === 'study';
-    document.getElementById('nav-tab-play').classList.toggle('active', !isStudy);
+    const isPlay = !isBasics && !isStudy;
+
+    document.getElementById('nav-tab-basics').classList.toggle('active', isBasics);
+    document.getElementById('nav-tab-play').classList.toggle('active', isPlay);
     document.getElementById('nav-tab-study').classList.toggle('active', isStudy);
-    document.getElementById('panel-play-setup').classList.toggle('hidden', isStudy);
+
+    document.getElementById('panel-basics-hub').classList.toggle('hidden', !isBasics);
+    document.getElementById('panel-play-setup').classList.toggle('hidden', !isPlay);
     document.getElementById('panel-study-hub').classList.toggle('hidden', !isStudy);
+
+    if (isBasics) {
+      if (window.GMAT_BASICS) window.GMAT_BASICS.renderHub();
+      return;
+    }
 
     if (isStudy) {
       renderStudyHub();
@@ -2075,6 +2094,9 @@
   // ==========================================================================
   // WIRE STATIC EVENT LISTENERS
   // ==========================================================================
+  document.getElementById('nav-tab-basics').onclick = () => {
+    SFX.tap(); state.homeTab = 'basics'; saveState(); renderHomeScreen();
+  };
   document.getElementById('nav-tab-play').onclick = () => {
     SFX.tap(); state.homeTab = 'play'; saveState(); renderHomeScreen();
   };
@@ -2185,6 +2207,7 @@
   });
 
   // Boot
+  if (window.GMAT_BASICS) window.GMAT_BASICS.initListeners();
   renderHomeScreen();
   checkIncomingSyncHash();
 })();

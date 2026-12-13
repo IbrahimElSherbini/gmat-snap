@@ -42,12 +42,16 @@
         </div>
       </header>
 
-      <!-- Primary Tab Switcher: Play vs Learn -->
-      <div class="top-nav-tabs">
+      <!-- Primary Tab Switcher: Basics | Play | Learn -->
+      <div class="top-nav-tabs top-nav-3">
+        <button id="nav-tab-basics" class="nav-tab">🔢 Basics</button>
         <button id="nav-tab-play" class="nav-tab active">🎮 Play</button>
         <button id="nav-tab-study" class="nav-tab">📚 Learn</button>
       </div>
     </div>
+
+    <!-- ==================== TAB 0: PURE BASICS TRAINER ==================== -->
+    <div id="panel-basics-hub" class="hidden basics-hub-layout"></div>
 
     <!-- ==================== TAB A: PLAY ==================== -->
     <div id="panel-play-setup" class="play-setup-layout">
@@ -262,6 +266,38 @@
     </div>
   </main>
 
+  <!-- ==================== SCREEN 2B: BASICS ACTIVE GAME ==================== -->
+  <main id="screen-basics-play" class="app-shell hidden" style="position:relative;">
+    <div class="play-top">
+      <button id="bp-btn-finish" class="finish-btn" title="Finish &amp; View Stats">✕ Finish</button>
+      <div style="display:flex; align-items:center; gap:6px; position:relative;">
+        <span id="bp-mid-pill" class="ink-pill mono">⏱ 0.0s</span>
+        <span id="bp-score-pill" class="ink-pill mono" style="background:#FEF9C3;">Left: 10</span>
+        <span id="bp-delta-toast" class="bp-delta-toast hidden">+2.5s</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span id="bp-streak-pill" class="ink-pill" style="background:#FDA4AF;">🔥 0</span>
+        <button id="bp-btn-pause" class="icon-btn" title="Pause (P)">⏸</button>
+      </div>
+    </div>
+
+    <div id="bp-fuse-track" class="progress-track">
+      <div id="bp-fuse-fill" class="progress-fill" style="width:100%;"></div>
+    </div>
+
+    <div id="bp-stage" style="flex:1; display:flex; flex-direction:column;"></div>
+
+    <!-- Calm Pause Overlay -->
+    <div id="bp-pause-overlay" class="modal-backdrop hidden">
+      <div class="modal-card pop-in" style="text-align:center; max-width:340px;">
+        <div style="font-size:36px;">⏸</div>
+        <div style="font-size:20px; font-weight:900; margin-top:6px;">Game Paused</div>
+        <div style="font-size:12.5px; font-weight:700; color:var(--muted); margin:4px 0 16px;">Timer is frozen — catch your breath!</div>
+        <button id="bp-btn-resume" class="ink-btn" style="width:100%; padding:14px; background:var(--c-fdp); font-size:15px;">▶ Resume</button>
+      </div>
+    </div>
+  </main>
+
   <!-- ==================== MODAL: SHARE / CHEAT SHEET ==================== -->
   <div id="modal-sync" class="modal-backdrop hidden">
     <div id="sync-modal-body" class="modal-card pop-in"></div>
@@ -269,6 +305,7 @@
 
   <script src="./cards.js"></script>
   <script src="./qr.js"></script>
+  <script src="./basics.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
