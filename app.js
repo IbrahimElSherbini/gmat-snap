@@ -555,6 +555,7 @@
       learnedSub.textContent = 'Cram or mark a table in 📚 Study & Cram first!';
     }
     document.getElementById('decks-section').classList.toggle('hidden', learnedActive);
+    document.getElementById('panel-play-setup').classList.toggle('learned-only-mode', learnedActive);
 
     // Deck grid
     const grid = document.getElementById('deck-grid');
@@ -1023,24 +1024,96 @@
     }
   }
 
-  // Physical keyboard support for Mac / desktop speed drills
+  // Physical keyboard support for MacBook / laptop studying & speed drills
   window.addEventListener('keydown', (e) => {
-    if (!session) return;
-    if (session.mode === 'solo' && session.phase === 'keypad') {
-      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleSoloKey(e.key); }
-      else if (e.key === '.') { e.preventDefault(); handleSoloKey('.'); }
-      else if (e.key === '-') { e.preventDefault(); handleSoloKey('-'); }
-      else if (e.key === 'Backspace') { e.preventDefault(); handleSoloKey('BACK'); }
-      else if (e.key === 'Escape') { e.preventDefault(); handleSoloKey('C'); }
-    } else if (session.mode === 'solo' && session.phase === 'flip_front' && (e.key === ' ' || e.key === 'Enter')) {
-      e.preventDefault();
-      document.getElementById('btn-flip-card')?.click();
-    } else if ((session.phase === 'flip_back' || session.phase === 'locked') && ['1', '2', '3'].includes(e.key)) {
-      e.preventDefault();
-      const map = session.phase === 'locked'
-        ? { '1': 'grade-missed', '2': 'grade-slow', '3': 'grade-fast' }
-        : { '1': 'solo-g-missed', '2': 'solo-g-slow', '3': 'solo-g-fast' };
-      document.getElementById(map[e.key])?.click();
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') {
+      if (e.key === 'Escape') document.activeElement.blur();
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const modal = document.getElementById('modal-sync');
+    if (modal && !modal.classList.contains('hidden')) {
+      if (e.key === 'Escape') { e.preventDefault(); modal.classList.add('hidden'); }
+      return;
+    }
+
+    // 1. Active Quiz Session Shortcuts
+    if (session) {
+      if (session.mode === 'solo' && session.phase === 'keypad') {
+        if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleSoloKey(e.key); }
+        else if (e.key === '.') { e.preventDefault(); handleSoloKey('.'); }
+        else if (e.key === '-') { e.preventDefault(); handleSoloKey('-'); }
+        else if (e.key === 'Backspace') { e.preventDefault(); handleSoloKey('BACK'); }
+        else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); handleSoloKey('C'); }
+        else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); document.getElementById('btn-solo-hint')?.click(); }
+        else if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-solo-reveal')?.click(); }
+      } else if (session.mode === 'solo' && session.phase === 'flip_front' && (e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault();
+        document.getElementById('btn-flip-card')?.click();
+      } else if (session.mode === 'mom' && session.phase === 'breather') {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-mom-draw')?.click(); }
+        else if ((e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U') && session.lastUndo) {
+          e.preventDefault();
+          undoLastMomGrade();
+        }
+      } else if (session.mode === 'mom' && session.phase === 'live') {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-mom-lock')?.click(); }
+        else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); document.getElementById('btn-peek-tip')?.click(); }
+      } else if (session.phase === 'flip_back' || session.phase === 'locked') {
+        const map = session.phase === 'locked'
+          ? { '1': 'grade-missed', '2': 'grade-slow', '3': 'grade-fast' }
+          : { '1': 'solo-g-missed', '2': 'solo-g-slow', '3': 'solo-g-fast' };
+        if (map[e.key]) {
+          e.preventDefault();
+          document.getElementById(map[e.key])?.click();
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById(map['3'])?.click();
+        }
+      }
+      return;
+    }
+
+    // 2. Study & Cram Mini-Table Keyboard Shortcuts (Desktop Split-View or Mobile Study Screen)
+    const onStudyScreen = !document.getElementById('screen-study').classList.contains('hidden');
+    const onDesktopStudyHub = !document.getElementById('screen-home').classList.contains('hidden')
+      && state.homeTab === 'study' && isDesktopWide();
+
+    if ((onStudyScreen || onDesktopStudyHub) && activeStudyPackId) {
+      if (e.key === 'c' || e.key === 'C') {
+        e.preventDefault();
+        toggleStudyCover();
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        shuffleStudyRows();
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        toggleMarkActivePack();
+      } else if (e.key === 'ArrowDown' || e.key === 'j') {
+        e.preventDefault();
+        moveStudyFocus(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'k') {
+        e.preventDefault();
+        moveStudyFocus(-1);
+      } else if (e.key === ' ' && studyCovered) {
+        e.preventDefault();
+        const idx = studyFocusIdx >= 0 ? studyFocusIdx : 0;
+        studyFocusIdx = idx;
+        SFX.tap();
+        if (studyPeeked.has(idx)) studyPeeked.delete(idx);
+        else studyPeeked.add(idx);
+        refreshActiveStudyViews();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (activeStudyRows.length > 0) {
+          startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'solo' });
+        }
+      } else if (e.key === 'Escape' && onStudyScreen) {
+        e.preventDefault();
+        showHome();
+      }
     }
   });
 
@@ -1116,37 +1189,76 @@
   }
 
   // ==========================================================================
-  // WHATSAPP PROGRESS SYNC LINK (#sync=...)
+  // WHATSAPP & QR CODE PROGRESS SYNC (#s=... compact binary + #sync=... legacy)
   // ==========================================================================
   function encodeProgressSyncUrl() {
-    const weak = [];
-    const learning = [];
-    const mastered = [];
-    Object.entries(state.cards).forEach(([id, rec]) => {
-      if (rec.status === 'weak') weak.push(id);
-      else if (rec.status === 'learning') learning.push(id);
-      else if (rec.status === 'mastered') mastered.push(id);
+    const packs = window.STUDY_PACKS || [];
+    let packMask = 0;
+    packs.forEach((p, idx) => {
+      if (state.learnedPacks.includes(p.id)) packMask |= (1 << idx);
     });
-    const payload = JSON.stringify({
-      w: weak,
-      l: learning,
-      m: mastered,
-      lp: state.learnedPacks,
-      b: state.bestStreak
-    });
-    const b64 = btoa(unescape(encodeURIComponent(payload)))
-      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+    // Pack 280 fixed cards at 2 bits per card (0=new, 1=weak, 2=learning, 3=mastered)
+    const cards = window.FIXED_CARDS;
+    const byteLen = Math.ceil(cards.length / 4);
+    const bytes = new Uint8Array(byteLen);
+    let lastNonZero = -1;
+    for (let i = 0; i < cards.length; i++) {
+      const st = state.cards[cards[i].id]?.status;
+      const code = st === 'weak' ? 1 : st === 'learning' ? 2 : st === 'mastered' ? 3 : 0;
+      if (code !== 0) {
+        const bIdx = i >>> 2;
+        const shift = (i & 3) * 2;
+        bytes[bIdx] |= (code << shift);
+        lastNonZero = bIdx;
+      }
+    }
+    const trimmed = bytes.slice(0, lastNonZero + 1);
+    let bin = '';
+    for (let i = 0; i < trimmed.length; i++) bin += String.fromCharCode(trimmed[i]);
+    const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const base = window.location.href.split('#')[0];
-    return `${base}#sync=${b64}`;
+    return `${base}#s=${packMask.toString(36)}.${(state.bestStreak || 0).toString(36)}.${b64}`;
+  }
+
+  function parseIncomingSyncHash(hash) {
+    if (hash.startsWith('#s=')) {
+      const parts = hash.slice(3).split('.');
+      if (parts.length < 2) return null;
+      const packMask = parseInt(parts[0], 36) || 0;
+      const best = parseInt(parts[1], 36) || 0;
+      let b64 = (parts[2] || '').replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = b64 ? atob(b64) : '';
+      const w = [], l = [], m = [], lp = [];
+      (window.STUDY_PACKS || []).forEach((p, idx) => {
+        if ((packMask & (1 << idx)) !== 0) lp.push(p.id);
+      });
+      const cards = window.FIXED_CARDS;
+      for (let i = 0; i < cards.length; i++) {
+        const bIdx = i >>> 2;
+        if (bIdx >= bin.length) break;
+        const code = (bin.charCodeAt(bIdx) >>> ((i & 3) * 2)) & 3;
+        if (code === 1) w.push(cards[i].id);
+        else if (code === 2) l.push(cards[i].id);
+        else if (code === 3) m.push(cards[i].id);
+      }
+      return { w, l, m, lp, b: best };
+    }
+    if (hash.startsWith('#sync=')) {
+      let b64 = hash.slice(6).replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      return JSON.parse(decodeURIComponent(escape(atob(b64))));
+    }
+    return null;
   }
 
   function checkIncomingSyncHash() {
     const hash = window.location.hash || '';
-    if (!hash.startsWith('#sync=')) return;
+    if (!hash.startsWith('#s=') && !hash.startsWith('#sync=')) return;
     try {
-      let b64 = hash.slice(6).replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      const payload = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      const payload = parseIncomingSyncHash(hash);
+      if (!payload) return;
       const wCount = (payload.w || []).length;
       const mCount = (payload.m || []).length;
       const lpCount = (payload.lp || []).length;
@@ -1154,8 +1266,8 @@
       const modal = document.getElementById('modal-sync');
       document.getElementById('sync-modal-body').innerHTML = `
         <div style="font-size:15px; font-weight:800; line-height:1.45; margin-bottom:14px;">
-          Found shared progress link with <strong>${lpCount} learned tables</strong>, <strong>${wCount} weak-spot cards</strong>, and <strong>${mCount} mastered cards</strong>.
-          Load this onto this phone so you practice the exact right cards?
+          Found shared progress with <strong>${lpCount} learned tables</strong>, <strong>${wCount} weak-spot cards</strong>, and <strong>${mCount} mastered cards</strong>.
+          Load this onto this device so you practice the exact right cards?
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <button id="btn-sync-cancel" class="ink-btn" style="padding:12px; background:var(--white);">Cancel</button>
@@ -1194,11 +1306,13 @@
     const totalFixed = window.FIXED_CARDS.length;
     const mastered = window.FIXED_CARDS.filter(c => state.cards[c.id]?.status === 'mastered').length;
     const weak = getWeakCardPool().length;
+    const syncUrl = encodeProgressSyncUrl();
+    const canQr = typeof window.renderQRCode === 'function' && syncUrl.startsWith('http');
 
     const modal = document.getElementById('modal-sync');
     document.getElementById('sync-modal-body').innerHTML = `
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div style="font-size:18px; font-weight:900;">📲 Share & Progress</div>
+        <div style="font-size:18px; font-weight:900;">📲 Sync Devices & Mom</div>
         <button id="btn-close-modal" class="icon-btn" style="width:32px; height:32px;">✕</button>
       </div>
 
@@ -1212,21 +1326,27 @@
           <div class="stat-lbl">Weak Spots</div>
         </div>
         <div class="stat-tile" style="background:var(--c-arithmetic-soft);">
-          <div class="stat-num mono">🔥 ${state.bestStreak}</div>
-          <div class="stat-lbl">Best Streak</div>
+          <div class="stat-num mono">✅ ${state.learnedPacks.length}</div>
+          <div class="stat-lbl">Tables Done</div>
         </div>
       </div>
 
       <div class="ink-box-sm" style="padding:13px; background:var(--white); margin-bottom:12px;">
-        <div style="font-size:13px; font-weight:900; margin-bottom:4px;">Sync Weak Spots with Mom on WhatsApp</div>
+        <div style="font-size:13px; font-weight:900; margin-bottom:4px;">Carry Progress Across Laptop ↔ iPhone ↔ Mom</div>
         <div style="font-size:12px; font-weight:700; color:var(--muted); line-height:1.4; margin-bottom:10px;">
-          Send a link containing your latest weak & mastered cards so Mom's phone automatically tests you on what you missed!
+          Point an iPhone camera at this QR code (or share the link on WhatsApp) to load your learned tables & weak spots in 2 seconds!
         </div>
+        ${canQr ? `
+          <div class="qr-wrap">
+            <canvas id="sync-qr-canvas" class="qr-canvas"></canvas>
+            <span style="font-size:10.5px; font-weight:800; color:var(--muted); margin-top:6px;">📷 Scan with iPhone Camera</span>
+          </div>
+        ` : ''}
         <button id="btn-share-whatsapp" class="ink-btn" style="width:100%; padding:12px; background:var(--c-fdp); font-size:13.5px;">
-          📤 Share Progress Link
+          📤 Share / Copy Progress Link
         </button>
         <div id="share-toast" class="hidden" style="margin-top:8px; font-size:12px; font-weight:800; color:#065F46; text-align:center;">
-          ✅ Link copied! Paste it in WhatsApp.
+          ✅ Link copied! Paste it in WhatsApp or Safari.
         </div>
       </div>
 
@@ -1236,22 +1356,27 @@
     `;
     modal.classList.remove('hidden');
 
+    if (canQr) {
+      try {
+        window.renderQRCode(document.getElementById('sync-qr-canvas'), syncUrl);
+      } catch (e) {}
+    }
+
     document.getElementById('btn-close-modal').onclick = () => modal.classList.add('hidden');
     document.getElementById('btn-share-whatsapp').onclick = async () => {
       SFX.tap();
-      const url = encodeProgressSyncUrl();
       if (navigator.share) {
         try {
           await navigator.share({
             title: 'GMAT SNAP — Ibrahim\'s Progress Link',
             text: 'Tap this link to quiz me on my latest GMAT SNAP cards!',
-            url
+            url: syncUrl
           });
           return;
         } catch (err) {}
       }
       try {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(syncUrl);
       } catch (e) {}
       document.getElementById('share-toast').classList.remove('hidden');
     };
@@ -1390,17 +1515,39 @@
   // WIRE STATIC EVENT LISTENERS
   // ==========================================================================
   // ==========================================================================
-  // STUDY & CRAM MINI-TABLES (COVER → PEEK → SHUFFLE → CRAM)
+  // STUDY & CRAM MINI-TABLES (RESPONSIVE PHONE SCREEN + LAPTOP SPLIT-VIEW)
   // ==========================================================================
   let activeStudyPackId = null;
   let activeStudyRows = [];
   let studyCovered = false;
   let studyPeeked = new Set();
+  let studyFocusIdx = -1;
+
+  function isDesktopWide() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 900px)').matches;
+  }
+
+  function loadPackIntoActiveState(packId) {
+    const pack = packById[packId];
+    if (!pack) return false;
+    activeStudyPackId = packId;
+    activeStudyRows = (pack.cardIds || []).map(id => cardById[id]).filter(Boolean);
+    studyCovered = false;
+    studyPeeked = new Set();
+    studyFocusIdx = -1;
+    return true;
+  }
 
   function renderStudyHub() {
     const packs = window.STUDY_PACKS || [];
     const learnedCount = packs.filter(p => state.learnedPacks.includes(p.id)).length;
     document.getElementById('study-progress-pill').textContent = `${learnedCount} / ${packs.length} Learned`;
+
+    // On laptop widescreen, make sure a default pack is pre-loaded in the right split-pane!
+    if (isDesktopWide() && (!activeStudyPackId || !packById[activeStudyPackId]) && packs.length > 0) {
+      const firstUnlearned = packs.find(p => !state.learnedPacks.includes(p.id)) || packs[0];
+      loadPackIntoActiveState(firstUnlearned.id);
+    }
 
     const levelMeta = [
       { level: 1, title: 'Level 1 · Raw Instant Basics', sub: 'Pure muscle memory (+ − × ÷)' },
@@ -1426,15 +1573,16 @@
       group.forEach(p => {
         const deck = deckMap[p.deck] || window.GMAT_DECKS[0];
         const isLearned = state.learnedPacks.includes(p.id);
+        const isSelected = isDesktopWide() && activeStudyPackId === p.id;
         const cards = (p.cardIds || []).map(id => cardById[id]).filter(Boolean);
         const masteredInPack = cards.filter(c => state.cards[c.id]?.status === 'mastered').length;
 
         const btn = document.createElement('button');
-        btn.className = 'pack-row-btn';
-        btn.style.background = isLearned ? deck.soft : '#FFFFFF';
+        btn.className = 'pack-row-btn' + (isSelected ? ' selected-pack' : '');
+        btn.style.background = isSelected ? deck.color : (isLearned ? deck.soft : '#FFFFFF');
         btn.innerHTML = `
           <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-            <span style="width:34px; height:34px; border-radius:11px; border:2px solid var(--ink); background:${deck.color}; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;">${p.emoji}</span>
+            <span style="width:34px; height:34px; border-radius:11px; border:2px solid var(--ink); background:${isSelected ? '#FFFFFF' : deck.color}; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;">${p.emoji}</span>
             <div style="min-width:0;">
               <div style="font-size:13.5px; font-weight:900; line-height:1.2;">${escapeHtml(p.title)}</div>
               <div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:2px;">
@@ -1456,18 +1604,43 @@
 
       listEl.appendChild(sec);
     });
+
+    if (isDesktopWide()) {
+      renderDesktopStudyPane();
+    }
   }
 
   function openStudyPack(packId) {
-    const pack = packById[packId];
-    if (!pack) return;
+    if (!loadPackIntoActiveState(packId)) return;
     SFX.tap();
-    activeStudyPackId = packId;
-    activeStudyRows = (pack.cardIds || []).map(id => cardById[id]).filter(Boolean);
-    studyCovered = false;
-    studyPeeked = new Set();
-    renderStudyPackScreen();
-    showScreen('screen-study');
+    if (isDesktopWide()) {
+      renderStudyHub();
+    } else {
+      renderStudyPackScreen();
+      showScreen('screen-study');
+    }
+  }
+
+  function buildStudyRowsInto(boxEl, pack, onToggleRow) {
+    boxEl.innerHTML = '';
+    activeStudyRows.forEach((card, idx) => {
+      const isHidden = studyCovered && !studyPeeked.has(idx);
+      const cleanPrompt = card.prompt.replace(/\s*=\s*\?$/, '');
+      const row = document.createElement('div');
+      row.className = 'study-row' + (studyFocusIdx === idx ? ' kb-focus' : '');
+      row.innerHTML = `
+        <div class="study-row-main">
+          <span class="study-q">${escapeHtml(cleanPrompt)}</span>
+          ${isHidden
+            ? `<span class="study-cover-pill">Tap to Peek</span>`
+            : `<span class="study-ans-pill mono">${escapeHtml(card.answer)}</span>`
+          }
+        </div>
+        ${(!isHidden && pack.level >= 2) ? `<div class="study-tip-line">💡 ${escapeHtml(card.tip)}</div>` : ''}
+      `;
+      row.onclick = () => onToggleRow(idx);
+      boxEl.appendChild(row);
+    });
   }
 
   function renderStudyPackScreen() {
@@ -1488,32 +1661,137 @@
     coverBtn.textContent = studyCovered ? '👀 Show All Answers' : '🙈 Cover Answers';
     coverBtn.style.background = studyCovered ? '#FDE047' : '#7DD3FC';
 
-    const box = document.getElementById('study-rows-card');
-    box.innerHTML = '';
+    buildStudyRowsInto(document.getElementById('study-rows-card'), pack, (idx) => {
+      if (!studyCovered) return;
+      SFX.tap();
+      studyFocusIdx = idx;
+      if (studyPeeked.has(idx)) studyPeeked.delete(idx);
+      else studyPeeked.add(idx);
+      renderStudyPackScreen();
+    });
+  }
 
-    activeStudyRows.forEach((card, idx) => {
-      const isHidden = studyCovered && !studyPeeked.has(idx);
-      const cleanPrompt = card.prompt.replace(/\s*=\s*\?$/, '');
-      const row = document.createElement('div');
-      row.className = 'study-row';
-      row.innerHTML = `
-        <div class="study-row-main">
-          <span class="study-q">${escapeHtml(cleanPrompt)}</span>
-          ${isHidden
-            ? `<span class="study-cover-pill">Tap to Peek</span>`
-            : `<span class="study-ans-pill mono">${escapeHtml(card.answer)}</span>`
-          }
-        </div>
-        ${(!isHidden && pack.level >= 2) ? `<div class="study-tip-line">💡 ${escapeHtml(card.tip)}</div>` : ''}
-      `;
-      row.onclick = () => {
-        if (!studyCovered) return;
-        SFX.tap();
-        if (studyPeeked.has(idx)) studyPeeked.delete(idx);
-        else studyPeeked.add(idx);
-        renderStudyPackScreen();
-      };
-      box.appendChild(row);
+  function renderDesktopStudyPane() {
+    const pane = document.getElementById('desktop-study-pane');
+    if (!pane) return;
+    const pack = packById[activeStudyPackId];
+    if (!pack) { pane.innerHTML = ''; return; }
+    const deck = deckMap[pack.deck] || window.GMAT_DECKS[0];
+    const isLearned = state.learnedPacks.includes(pack.id);
+
+    pane.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <span class="ink-pill" style="background:${deck.color}; font-size:13.5px; padding:5px 13px;">
+          ${pack.emoji} ${escapeHtml(pack.title)}
+        </span>
+        <button id="dt-study-mark" class="ink-pill" style="background:${isLearned ? '#6EE7B7' : '#FFFFFF'}; cursor:pointer;">
+          ${isLearned ? '✅ Learned' : '○ Mark Learned'} <span class="kbd-hint">M</span>
+        </button>
+      </div>
+
+      <div class="study-toolbar">
+        <button id="dt-study-cover" class="ink-btn-sm" style="padding:10px 8px; background:${studyCovered ? '#FDE047' : 'var(--c-powers)'}; font-size:13px;">
+          ${studyCovered ? '👀 Show All Answers' : '🙈 Cover Answers'} <span class="kbd-hint">C</span>
+        </button>
+        <button id="dt-study-shuffle" class="ink-btn-sm" style="padding:10px 8px; background:var(--white); font-size:13px;">
+          🔀 Shuffle Order <span class="kbd-hint">S</span>
+        </button>
+      </div>
+
+      <div id="dt-study-rows" class="study-table-card"></div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px; font-size:11px; font-weight:800; color:var(--muted);">
+        <span>⌨️ ↑/↓ + Space to peek rows · C cover · S shuffle</span>
+        <span>${activeStudyRows.length} rows</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+        <button id="dt-cram-solo" class="ink-btn" style="padding:13px 8px; background:var(--ink); color:var(--paper); font-size:13.5px; text-transform:uppercase;">
+          ⚡ Solo Cram <span class="kbd-hint">Enter</span>
+        </button>
+        <button id="dt-cram-mom" class="ink-btn" style="padding:13px 8px; background:var(--c-fdp); font-size:13.5px; text-transform:uppercase;">
+          👩‍👦 Mom Cram
+        </button>
+      </div>
+    `;
+
+    buildStudyRowsInto(document.getElementById('dt-study-rows'), pack, (idx) => {
+      if (!studyCovered) return;
+      SFX.tap();
+      studyFocusIdx = idx;
+      if (studyPeeked.has(idx)) studyPeeked.delete(idx);
+      else studyPeeked.add(idx);
+      renderDesktopStudyPane();
+    });
+
+    document.getElementById('dt-study-mark').onclick = toggleMarkActivePack;
+    document.getElementById('dt-study-cover').onclick = toggleStudyCover;
+    document.getElementById('dt-study-shuffle').onclick = shuffleStudyRows;
+    document.getElementById('dt-cram-solo').onclick = () => {
+      startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'solo' });
+    };
+    document.getElementById('dt-cram-mom').onclick = () => {
+      startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'mom' });
+    };
+  }
+
+  function refreshActiveStudyViews() {
+    if (!document.getElementById('screen-study').classList.contains('hidden')) {
+      renderStudyPackScreen();
+    } else if (isDesktopWide() && state.homeTab === 'study') {
+      renderStudyHub();
+    }
+  }
+
+  function toggleStudyCover() {
+    SFX.tap();
+    studyCovered = !studyCovered;
+    studyPeeked = new Set();
+    if (studyCovered && studyFocusIdx < 0) studyFocusIdx = 0;
+    refreshActiveStudyViews();
+  }
+
+  function shuffleStudyRows() {
+    SFX.tap();
+    activeStudyRows.sort(() => Math.random() - 0.5);
+    studyPeeked = new Set();
+    studyFocusIdx = studyCovered ? 0 : -1;
+    refreshActiveStudyViews();
+  }
+
+  function toggleMarkActivePack() {
+    if (!activeStudyPackId) return;
+    if (state.learnedPacks.includes(activeStudyPackId)) {
+      SFX.tap();
+      state.learnedPacks = state.learnedPacks.filter(id => id !== activeStudyPackId);
+    } else {
+      SFX.fast();
+      state.learnedPacks.push(activeStudyPackId);
+    }
+    saveState();
+    refreshActiveStudyViews();
+  }
+
+  function moveStudyFocus(delta) {
+    if (activeStudyRows.length === 0) return;
+    if (studyFocusIdx < 0) studyFocusIdx = 0;
+    else studyFocusIdx = (studyFocusIdx + delta + activeStudyRows.length) % activeStudyRows.length;
+    refreshActiveStudyViews();
+    const container = !document.getElementById('screen-study').classList.contains('hidden')
+      ? document.getElementById('study-rows-card')
+      : document.getElementById('dt-study-rows');
+    const focused = container?.querySelector('.study-row.kb-focus');
+    focused?.scrollIntoView({ block: 'nearest' });
+  }
+
+  if (typeof window.matchMedia === 'function') {
+    window.matchMedia('(min-width: 900px)').addEventListener('change', (mq) => {
+      if (mq.matches && !document.getElementById('screen-study').classList.contains('hidden')) {
+        state.homeTab = 'study';
+        showHome();
+      } else if (!document.getElementById('screen-home').classList.contains('hidden') && state.homeTab === 'study') {
+        renderStudyHub();
+      }
     });
   }
 
@@ -1544,30 +1822,9 @@
     state.homeTab = 'study';
     showHome();
   };
-  document.getElementById('btn-study-mark').onclick = () => {
-    if (!activeStudyPackId) return;
-    if (state.learnedPacks.includes(activeStudyPackId)) {
-      SFX.tap();
-      state.learnedPacks = state.learnedPacks.filter(id => id !== activeStudyPackId);
-    } else {
-      SFX.fast();
-      state.learnedPacks.push(activeStudyPackId);
-    }
-    saveState();
-    renderStudyPackScreen();
-  };
-  document.getElementById('btn-study-cover').onclick = () => {
-    SFX.tap();
-    studyCovered = !studyCovered;
-    studyPeeked = new Set();
-    renderStudyPackScreen();
-  };
-  document.getElementById('btn-study-shuffle').onclick = () => {
-    SFX.tap();
-    activeStudyRows.sort(() => Math.random() - 0.5);
-    studyPeeked = new Set();
-    renderStudyPackScreen();
-  };
+  document.getElementById('btn-study-mark').onclick = toggleMarkActivePack;
+  document.getElementById('btn-study-cover').onclick = toggleStudyCover;
+  document.getElementById('btn-study-shuffle').onclick = shuffleStudyRows;
   document.getElementById('btn-cram-solo').onclick = () => {
     if (!activeStudyPackId || activeStudyRows.length === 0) return;
     startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'solo' });

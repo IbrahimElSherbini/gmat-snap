@@ -44,50 +44,52 @@
     </div>
 
     <!-- ==================== TAB A: PLAY QUIZ SETUP ==================== -->
-    <div id="panel-play-setup" style="flex:1; display:flex; flex-direction:column;">
-      <!-- Mode Switch -->
-      <div class="mode-switch">
-        <button id="tab-mode-mom" class="mode-tab active-mom">
-          <span class="mode-tab-title">👩‍👦 Mom Quiz</span>
-          <span class="mode-tab-desc">2-player coach card</span>
+    <div id="panel-play-setup" class="play-setup-layout">
+      <div class="play-controls-top">
+        <!-- Mode Switch -->
+        <div class="mode-switch">
+          <button id="tab-mode-mom" class="mode-tab active-mom">
+            <span class="mode-tab-title">👩‍👦 Mom Quiz</span>
+            <span class="mode-tab-desc">2-player coach card</span>
+          </button>
+          <button id="tab-mode-solo" class="mode-tab">
+            <span class="mode-tab-title">⚡ Solo Drill</span>
+            <span class="mode-tab-desc">1-player speed pad</span>
+          </button>
+        </div>
+
+        <!-- Solo Input Style (only shown in Solo Mode) -->
+        <div id="solo-style-wrap" class="hidden" style="margin-bottom:12px;">
+          <div class="section-head" style="margin-top:0;">
+            <span class="section-label">Solo Input Style</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button id="chip-hybrid" class="chip-btn selected">🔢 Keypad + Flip</button>
+            <button id="chip-flip" class="chip-btn">🃏 Flip All Cards</button>
+          </div>
+        </div>
+
+        <!-- Quiz Learned Only Toggle -->
+        <button id="btn-learned-toggle" class="learned-banner">
+          <div>
+            <div style="font-size:13px; font-weight:900;">🎯 Quiz Only Learned Tables</div>
+            <div id="learned-toggle-sub" style="font-size:11px; font-weight:700; color:var(--muted);">Off · Quizzing all selected decks</div>
+          </div>
+          <span id="learned-toggle-pill" class="ink-pill" style="background:#E4E4E7;">OFF</span>
         </button>
-        <button id="tab-mode-solo" class="mode-tab">
-          <span class="mode-tab-title">⚡ Solo Drill</span>
-          <span class="mode-tab-desc">1-player speed pad</span>
+
+        <!-- Weak Spots Quick Banner -->
+        <button id="btn-weak-drill" class="weak-banner hidden">
+          <div>
+            <div style="font-size:13px; font-weight:900;">🎯 Drill My Weak Spots</div>
+            <div style="font-size:11px; font-weight:700; color:var(--muted);">Practice only cards marked Slow or Missed</div>
+          </div>
+          <span id="weak-count-label" class="ink-pill" style="background:var(--white);">0 cards →</span>
         </button>
       </div>
-
-      <!-- Solo Input Style (only shown in Solo Mode) -->
-      <div id="solo-style-wrap" class="hidden" style="margin-bottom:12px;">
-        <div class="section-head" style="margin-top:0;">
-          <span class="section-label">Solo Input Style</span>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button id="chip-hybrid" class="chip-btn selected">🔢 Keypad + Flip</button>
-          <button id="chip-flip" class="chip-btn">🃏 Flip All Cards</button>
-        </div>
-      </div>
-
-      <!-- Quiz Learned Only Toggle -->
-      <button id="btn-learned-toggle" class="learned-banner">
-        <div>
-          <div style="font-size:13px; font-weight:900;">🎯 Quiz Only Learned Tables</div>
-          <div id="learned-toggle-sub" style="font-size:11px; font-weight:700; color:var(--muted);">Off · Quizzing all selected decks</div>
-        </div>
-        <span id="learned-toggle-pill" class="ink-pill" style="background:#E4E4E7;">OFF</span>
-      </button>
-
-      <!-- Weak Spots Quick Banner -->
-      <button id="btn-weak-drill" class="weak-banner hidden">
-        <div>
-          <div style="font-size:13px; font-weight:900;">🎯 Drill My Weak Spots</div>
-          <div style="font-size:11px; font-weight:700; color:var(--muted);">Practice only cards marked Slow or Missed</div>
-        </div>
-        <span id="weak-count-label" class="ink-pill" style="background:var(--white);">0 cards →</span>
-      </button>
 
       <!-- 6 Candy Decks -->
-      <div id="decks-section">
+      <div id="decks-section" class="play-decks-col">
         <div class="section-head">
           <span class="section-label">Choose Decks (Tap to Mix)</span>
           <button id="btn-select-all" class="mini-link">Toggle All</button>
@@ -95,33 +97,40 @@
         <div id="deck-grid" class="deck-grid"></div>
       </div>
 
-      <!-- Round Length -->
-      <div class="section-head">
-        <span class="section-label">Round Length</span>
-      </div>
-      <div class="chips-row">
-        <button id="rt-10" class="chip-btn">10 Cards</button>
-        <button id="rt-15" class="chip-btn selected">15 Cards</button>
-        <button id="rt-25" class="chip-btn">25 Cards</button>
-        <button id="rt-sprint" class="chip-btn">⚡ 2m</button>
-      </div>
+      <div class="play-controls-bottom">
+        <!-- Round Length -->
+        <div class="section-head">
+          <span class="section-label">Round Length</span>
+        </div>
+        <div class="chips-row">
+          <button id="rt-10" class="chip-btn">10 Cards</button>
+          <button id="rt-15" class="chip-btn selected">15 Cards</button>
+          <button id="rt-25" class="chip-btn">25 Cards</button>
+          <button id="rt-sprint" class="chip-btn">⚡ 2m</button>
+        </div>
 
-      <button id="btn-start-round" class="start-cta">
-        Start Mom Quiz (15 Cards) →
-      </button>
+        <button id="btn-start-round" class="start-cta">
+          Start Mom Quiz (15 Cards) →
+        </button>
+      </div>
     </div>
 
     <!-- ==================== TAB B: STUDY & CRAM HUB ==================== -->
-    <div id="panel-study-hub" class="hidden" style="flex:1; display:flex; flex-direction:column;">
-      <div class="ink-box-sm" style="padding:11px 13px; background:#FEF9C3; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <div>
-          <div style="font-size:13.5px; font-weight:900;">Pick a Mini-Table to Memorize</div>
-          <div style="font-size:11.5px; font-weight:700; color:var(--muted);">Cover → Peek → Shuffle → 1-Min Cram!</div>
+    <div id="panel-study-hub" class="hidden study-hub-layout">
+      <div class="study-left-col">
+        <div class="ink-box-sm" style="padding:11px 13px; background:#FEF9C3; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:13.5px; font-weight:900;">Pick a Mini-Table to Memorize</div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--muted);">Cover → Peek → Shuffle → 1-Min Cram!</div>
+          </div>
+          <span id="study-progress-pill" class="ink-pill mono" style="background:var(--c-fdp);">0 / 21</span>
         </div>
-        <span id="study-progress-pill" class="ink-pill mono" style="background:var(--c-fdp);">0 / 21</span>
+
+        <div id="study-levels-list" style="display:flex; flex-direction:column; gap:14px; padding-bottom:12px;"></div>
       </div>
 
-      <div id="study-levels-list" style="display:flex; flex-direction:column; gap:14px; padding-bottom:12px;"></div>
+      <!-- Desktop Split-View Right Pane (auto-shown on laptop >= 900px) -->
+      <aside id="desktop-study-pane" class="desktop-study-pane"></aside>
     </div>
   </main>
 
@@ -221,6 +230,7 @@
   </div>
 
   <script src="./cards.js"></script>
+  <script src="./qr.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

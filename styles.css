@@ -969,6 +969,227 @@ button {
   line-height: 1.35;
 }
 
+.study-row.kb-focus {
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  background: var(--paper);
+}
+
+.pack-row-btn.selected-pack {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* Mobile defaults for responsive wrappers */
+.play-setup-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.play-controls-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.study-hub-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.desktop-study-pane {
+  display: none;
+}
+
+.kbd-hint {
+  display: none;
+}
+
+.qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.qr-canvas {
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+  background: #FFFFFF;
+  max-width: 196px;
+  height: auto;
+}
+
+/* ==========================================================================
+   AUTOMATIC LAPTOP / DESKTOP WIDESCREEN LAYOUT (>= 900px)
+   Leaves phone screens (< 900px) 100% untouched!
+   ========================================================================== */
+@media (min-width: 900px) {
+  #screen-home.app-shell {
+    max-width: 1060px;
+    padding: 26px 34px 34px;
+  }
+
+  #screen-play.app-shell,
+  #screen-summary.app-shell,
+  #screen-study.app-shell {
+    max-width: 650px;
+    padding: 26px 24px 32px;
+  }
+
+  .top-header {
+    margin-bottom: 18px;
+  }
+
+  .brand-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 21px;
+  }
+
+  .brand-title {
+    font-size: 22px;
+  }
+
+  .top-nav-tabs {
+    max-width: 440px;
+    margin-bottom: 20px;
+  }
+
+  /* Play Tab: 2-Column Desktop Dashboard */
+  .play-setup-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    grid-template-areas:
+      "ctrlTop decks"
+      "ctrlBot decks";
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .play-setup-layout.learned-only-mode {
+    display: flex;
+    flex-direction: column;
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .play-controls-top {
+    grid-area: ctrlTop;
+  }
+
+  .play-controls-bottom {
+    grid-area: ctrlBot;
+    margin-top: 4px;
+  }
+
+  .play-decks-col {
+    grid-area: decks;
+  }
+
+  .deck-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 13px;
+  }
+
+  .deck-card {
+    min-height: 132px;
+    padding: 14px 14px 12px;
+  }
+
+  .deck-card:hover:not(.off) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4.5px 4.5px 0 var(--ink);
+  }
+
+  .deck-name {
+    font-size: 15px;
+  }
+
+  .deck-sub {
+    font-size: 12px;
+  }
+
+  /* Study & Cram Tab: Side-by-Side Split View */
+  .study-hub-layout {
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .study-left-col {
+    max-height: calc(100dvh - 165px);
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .desktop-study-pane {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 18px;
+    background: var(--white);
+    border: 3px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    border-radius: 24px;
+    padding: 18px 20px;
+    max-height: calc(100dvh - 165px);
+  }
+
+  .desktop-study-pane .study-table-card {
+    border: none;
+    box-shadow: none;
+    padding: 2px;
+    max-height: calc(100dvh - 340px);
+  }
+
+  /* Active Gameplay Desktop Refinements */
+  .question-main {
+    font-size: 32px;
+  }
+
+  .keypad-grid {
+    max-width: 340px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 7px;
+  }
+
+  .key-btn {
+    padding: 10px 0;
+    font-size: 18px;
+  }
+
+  .modal-card {
+    max-width: 520px;
+  }
+}
+
+@media (min-width: 900px) and (hover: hover) {
+  .kbd-hint {
+    display: inline-block;
+    font-family: 'Space Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 5px;
+    border: 1.5px solid currentColor;
+    opacity: 0.72;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+}
+
 @keyframes cardPop {
   0% { transform: scale(0.93) rotate(-1.2deg); opacity: 0.35; }
   100% { transform: scale(1) rotate(0deg); opacity: 1; }
