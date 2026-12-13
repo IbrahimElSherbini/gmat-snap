@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="GMAT SNAP" />
-  <title>GMAT SNAP — Reflex Card Game</title>
+  <title>GMAT SNAP — Reflex &amp; Pattern Trainer</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -42,104 +42,118 @@
         </div>
       </header>
 
-      <!-- Primary Tab Switcher: Play Quiz vs Study & Cram -->
+      <!-- Primary Tab Switcher: Play vs Learn -->
       <div class="top-nav-tabs">
-        <button id="nav-tab-play" class="nav-tab active">🎮 Play Quiz</button>
-        <button id="nav-tab-study" class="nav-tab">📚 Study &amp; Cram</button>
+        <button id="nav-tab-play" class="nav-tab active">🎮 Play</button>
+        <button id="nav-tab-study" class="nav-tab">📚 Learn</button>
       </div>
     </div>
 
-    <!-- ==================== TAB A: PLAY QUIZ SETUP ==================== -->
+    <!-- ==================== TAB A: PLAY ==================== -->
     <div id="panel-play-setup" class="play-setup-layout">
+      <!-- Right on Desktop (Framed Launch Card) / Top+Bottom on Phone -->
       <div class="play-sidebar-card">
         <div class="desktop-panel-heading">Round Setup</div>
         <div class="play-controls-top">
-          <!-- Mode Switch -->
+          <!-- 1. Players -->
           <div class="mode-switch">
-            <button id="tab-mode-mom" class="mode-tab active-mom">
-              <span class="mode-tab-title">👩‍👦 Mom Quiz</span>
-              <span class="mode-tab-desc">2-player coach card</span>
-            </button>
-            <button id="tab-mode-solo" class="mode-tab">
-              <span class="mode-tab-title">⚡ Solo Drill</span>
+            <button id="tab-mode-solo" class="mode-tab active-solo">
+              <span class="mode-tab-title">⚡ Solo</span>
               <span class="mode-tab-desc">1-player speed drill</span>
             </button>
+            <button id="tab-mode-coach" class="mode-tab">
+              <span class="mode-tab-title">👥 2-Player Coach</span>
+              <span class="mode-tab-desc">Friend, partner or parent</span>
+            </button>
           </div>
 
-          <!-- Solo Input Style (only shown in Solo Mode) -->
-          <div id="solo-style-wrap" class="hidden" style="margin-bottom:12px;">
-            <div class="section-head" style="margin-top:0;">
-              <span class="section-label">Solo Input Style</span>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <button id="chip-hybrid" class="chip-btn selected">🔢 Type + Flip</button>
-              <button id="chip-flip" class="chip-btn">🃏 Flip All Cards</button>
-            </div>
+          <!-- Compact inline Solo input toggle (no bulky row!) -->
+          <div id="solo-style-wrap" class="solo-inline-row">
+            <span style="font-size:11.5px; font-weight:800; color:var(--muted);">Solo input:</span>
+            <button id="btn-solo-style-toggle" class="mini-link" style="font-size:11.5px;">🔢 Type + Flip (switch to Flip Only)</button>
           </div>
 
-          <!-- Quiz Learned Only Toggle -->
-          <button id="btn-learned-toggle" class="learned-banner">
-            <div>
-              <div style="font-size:13px; font-weight:900;">🎯 Quiz Only Learned Tables</div>
-              <div id="learned-toggle-sub" style="font-size:11px; font-weight:700; color:var(--muted);">Off · Quizzing all selected decks</div>
-            </div>
-            <span id="learned-toggle-pill" class="ink-pill" style="background:#E4E4E7;">OFF</span>
-          </button>
-
-          <!-- Weak Spots Quick Banner -->
-          <button id="btn-weak-drill" class="weak-banner hidden">
-            <div>
-              <div style="font-size:13px; font-weight:900;">🎯 Drill My Weak Spots</div>
-              <div style="font-size:11px; font-weight:700; color:var(--muted);">Practice only cards marked Slow or Missed</div>
-            </div>
-            <span id="weak-count-label" class="ink-pill" style="background:var(--white);">0 cards →</span>
-          </button>
+          <!-- 2. Game Format -->
+          <div class="section-head" style="margin-top:8px;">
+            <span class="section-label">Game Format</span>
+          </div>
+          <div class="format-row">
+            <button id="fmt-cards" class="chip-btn selected">🃏 Cards</button>
+            <button id="fmt-timed" class="chip-btn">⏱ Timed</button>
+            <button id="fmt-survival" class="chip-btn">❤️ 3-Life</button>
+          </div>
         </div>
 
         <div class="play-controls-bottom">
-          <!-- Round Length -->
-          <div class="section-head">
-            <span class="section-label">Round Length</span>
+          <!-- 3. Dynamic Slider / Survival Box -->
+          <div id="slider-cards-box" class="slider-box">
+            <div class="slider-head">
+              <span class="section-label">Card Count</span>
+              <span id="cards-slider-val" class="ink-pill mono" style="background:var(--c-arithmetic-soft);">15 Cards</span>
+            </div>
+            <input id="cards-slider" class="pop-slider" type="range" min="5" max="50" step="5" value="15" />
+            <div class="slider-ticks mono"><span>5</span><span>25</span><span>50</span></div>
           </div>
-          <div class="chips-row">
-            <button id="rt-10" class="chip-btn">10 Cards</button>
-            <button id="rt-15" class="chip-btn selected">15 Cards</button>
-            <button id="rt-25" class="chip-btn">25 Cards</button>
-            <button id="rt-sprint" class="chip-btn">⚡ 2m</button>
+
+          <div id="slider-timed-box" class="slider-box hidden">
+            <div class="slider-head">
+              <span class="section-label">Time Limit</span>
+              <span id="timed-slider-val" class="ink-pill mono" style="background:var(--c-powers-soft);">2 Min</span>
+            </div>
+            <input id="timed-slider" class="pop-slider" type="range" min="1" max="10" step="1" value="2" />
+            <div class="slider-ticks mono"><span>1m</span><span>5m</span><span>10m</span></div>
+          </div>
+
+          <div id="survival-info-box" class="slider-box hidden" style="background:var(--c-traps-soft); text-align:center;">
+            <div style="font-size:20px; letter-spacing:4px; line-height:1;">❤️❤️❤️</div>
+            <div style="font-size:13px; font-weight:900; margin-top:5px;">Infinite Stream · 3 Lives</div>
+            <div id="survival-best-label" class="mono" style="font-size:11.5px; font-weight:800; color:var(--muted); margin-top:2px;">Best Run: 0 solved</div>
           </div>
 
           <button id="btn-start-round" class="start-cta">
-            Start Mom Quiz (15 Cards) →
+            Start 15-Card Solo →
           </button>
         </div>
       </div>
 
-      <!-- 6 Candy Decks -->
+      <!-- Left on Desktop: Card Pool Bar + 6 Candy Decks -->
       <div id="decks-section" class="play-decks-col">
-        <div class="section-head decks-col-head">
-          <span class="section-label">Choose Decks (Click to Toggle)</span>
+        <div class="pool-bar-head">
+          <div class="pool-pills">
+            <button id="pool-all" class="pool-pill active">All Cards</button>
+            <button id="pool-learned" class="pool-pill">📚 Learned</button>
+            <button id="pool-live" class="pool-pill">🎲 Live Numbers</button>
+            <button id="pool-weak" class="pool-pill pool-pill-weak hidden">🔴 Weak (0)</button>
+          </div>
           <button id="btn-select-all" class="mini-link">Toggle All</button>
         </div>
+
+        <div id="pool-desc-line" class="pool-desc-line">
+          Smart mix of memorized reflexes &amp; live fresh calculations across your chosen decks.
+        </div>
+
         <div id="deck-grid" class="deck-grid"></div>
+
+        <div id="pool-summary-card" class="pool-summary-card hidden"></div>
       </div>
     </div>
 
-    <!-- ==================== TAB B: STUDY & CRAM HUB ==================== -->
+    <!-- ==================== TAB B: LEARN (SHRINKING QUEUE) ==================== -->
     <div id="panel-study-hub" class="hidden study-hub-layout">
       <div class="study-left-col">
         <div class="study-sidebar-header">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
             <div>
-              <div style="font-size:14px; font-weight:900;">21 Bite-Sized Tables</div>
-              <div style="font-size:11.5px; font-weight:700; color:var(--muted);">Cover → Peek → Shuffle → Cram</div>
+              <div id="study-header-title" style="font-size:14px; font-weight:900;">21 Tables Remaining</div>
+              <div style="font-size:11.5px; font-weight:700; color:var(--muted);">Finish a table to clear it from your queue</div>
             </div>
             <span id="study-progress-pill" class="ink-pill mono" style="background:var(--c-fdp);">0 / 21</span>
           </div>
           <div id="study-level-tabs" class="study-level-tabs">
             <button class="lvl-tab active" data-lvl="all">All</button>
-            <button class="lvl-tab" data-lvl="1">Lvl 1 · Basics</button>
-            <button class="lvl-tab" data-lvl="2">Lvl 2 · Numbers</button>
-            <button class="lvl-tab" data-lvl="3">Lvl 3 · GMAT</button>
+            <button class="lvl-tab" data-lvl="1">Lvl 1</button>
+            <button class="lvl-tab" data-lvl="2">Lvl 2</button>
+            <button class="lvl-tab" data-lvl="3">Lvl 3</button>
           </div>
         </div>
 
@@ -151,12 +165,12 @@
     </div>
   </main>
 
-  <!-- ==================== SCREEN 1B: MINI-TABLE STUDY & CRAM ==================== -->
+  <!-- ==================== SCREEN 1B: MOBILE MINI-TABLE STUDY ==================== -->
   <main id="screen-study" class="app-shell hidden">
     <div class="play-top">
       <button id="btn-study-back" class="icon-btn" title="Back to Tables">←</button>
       <span id="study-pack-pill" class="ink-pill" style="background:#FDE047;">Table</span>
-      <button id="btn-study-mark" class="ink-pill" style="background:var(--white); cursor:pointer;">○ Mark Learned</button>
+      <button id="btn-study-mark" class="ink-pill" style="background:var(--white); cursor:pointer;">○ Mark Done</button>
     </div>
 
     <div class="study-toolbar">
@@ -174,8 +188,8 @@
       <button id="btn-cram-solo" class="ink-btn" style="padding:14px 8px; background:var(--ink); color:var(--paper); font-size:13.5px; text-transform:uppercase;">
         ⚡ Solo Cram
       </button>
-      <button id="btn-cram-mom" class="ink-btn" style="padding:14px 8px; background:var(--c-fdp); font-size:13.5px; text-transform:uppercase;">
-        👩‍👦 Mom Cram
+      <button id="btn-cram-coach" class="ink-btn" style="padding:14px 8px; background:var(--c-fdp); font-size:13.5px; text-transform:uppercase;">
+        👥 Coach Cram
       </button>
     </div>
   </main>
@@ -183,15 +197,18 @@
   <!-- ==================== SCREEN 2: PLAY ==================== -->
   <main id="screen-play" class="app-shell hidden">
     <div class="play-top">
-      <button id="btn-play-exit" class="icon-btn" title="End Round">✕</button>
-      <span id="play-counter-pill" class="ink-pill mono">Card 1 / 15</span>
+      <button id="btn-play-exit" class="finish-btn" title="Finish &amp; View Stats">✕ Finish</button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span id="play-hearts-pill" class="ink-pill hidden" style="background:#FFE4E6; letter-spacing:2px;">❤️❤️❤️</span>
+        <span id="play-counter-pill" class="ink-pill mono">Card 1 / 15</span>
+      </div>
       <div style="display:flex; align-items:center; gap:6px;">
         <span id="play-streak-pill" class="ink-pill" style="background:#FDA4AF;">🔥 0</span>
         <button id="btn-play-mute" class="icon-btn">🔊</button>
       </div>
     </div>
 
-    <div class="progress-track">
+    <div id="play-progress-track" class="progress-track">
       <div id="play-progress-fill" class="progress-fill" style="width:8%;"></div>
     </div>
 
@@ -201,12 +218,13 @@
   <!-- ==================== SCREEN 3: SUMMARY ==================== -->
   <main id="screen-summary" class="app-shell hidden">
     <div class="ink-box" style="padding:18px; text-align:center; background:var(--white); margin-bottom:14px;">
-      <div style="font-size:34px; line-height:1;">🎉</div>
+      <div id="sum-emoji" style="font-size:34px; line-height:1;">🎉</div>
       <div id="sum-headline" style="font-size:21px; font-weight:900; margin-top:6px;">Round Complete!</div>
+      <div id="sum-subline" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-top:3px;"></div>
       <div class="stat-grid" style="margin-bottom:4px;">
         <div class="stat-tile" style="background:var(--c-fdp-soft);">
           <div id="sum-fast" class="stat-num mono">0/0</div>
-          <div class="stat-lbl">Fast (&lt;4s)</div>
+          <div id="sum-fast-lbl" class="stat-lbl">Fast (&lt;4s)</div>
         </div>
         <div class="stat-tile" style="background:var(--c-powers-soft);">
           <div id="sum-avg" class="stat-num mono">0.0s</div>
@@ -227,6 +245,9 @@
     </div>
 
     <div style="margin-top:auto; display:flex; flex-direction:column; gap:9px;">
+      <button id="btn-sum-next-table" class="ink-btn hidden" style="width:100%; padding:15px; background:var(--c-fdp); font-size:15px;">
+        Next Table →
+      </button>
       <button id="btn-sum-redrill" class="ink-btn" style="width:100%; padding:14px; background:var(--c-arithmetic); font-size:14.5px;">
         🔁 Re-Drill Weak Cards
       </button>
@@ -234,14 +255,14 @@
         <button id="btn-sum-home" class="ink-btn" style="padding:14px; background:var(--white); font-size:14px;">
           🏠 Home
         </button>
-        <button id="btn-sum-again" class="ink-btn" style="padding:14px; background:var(--c-fdp); font-size:14px;">
-          🎲 Next Round →
+        <button id="btn-sum-again" class="ink-btn" style="padding:14px; background:var(--c-powers); font-size:14px;">
+          🎲 Play Again
         </button>
       </div>
     </div>
   </main>
 
-  <!-- ==================== MODAL: SHARE & SYNC ==================== -->
+  <!-- ==================== MODAL: SHARE / CHEAT SHEET ==================== -->
   <div id="modal-sync" class="modal-backdrop hidden">
     <div id="sync-modal-body" class="modal-card pop-in"></div>
   </div>

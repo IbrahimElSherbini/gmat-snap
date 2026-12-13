@@ -18,7 +18,7 @@ window.GMAT_DECKS = [
     emoji: '🚀',
     color: '#7DD3FC',
     soft: '#E0F2FE',
-    hasLive: false
+    hasLive: true
   },
   {
     id: 'fdp',
@@ -36,7 +36,7 @@ window.GMAT_DECKS = [
     emoji: '🎯',
     color: '#FDA4AF',
     soft: '#FFE4E6',
-    hasLive: false
+    hasLive: true
   },
   {
     id: 'algebra',
@@ -666,6 +666,147 @@ window.LIVE_GENERATORS = {
         answer: winner,
         tip: `Cross-multiply upward! Left: ${f1[0]} × ${f2[1]} = ${left} vs Right: ${f2[0]} × ${f1[1]} = ${right} → ${winner} is bigger!`
       };
+    },
+    // 6. Live DI "X is what % of Y?" Snap
+    () => {
+      const bench = pick([
+        { num: 1, den: 4, pct: '25' },
+        { num: 3, den: 4, pct: '75' },
+        { num: 1, den: 5, pct: '20' },
+        { num: 2, den: 5, pct: '40' },
+        { num: 3, den: 5, pct: '60' },
+        { num: 4, den: 5, pct: '80' },
+        { num: 1, den: 8, pct: '12.5' },
+        { num: 3, den: 8, pct: '37.5' },
+        { num: 5, den: 8, pct: '62.5' },
+        { num: 7, den: 8, pct: '87.5' }
+      ]);
+      const k = randInt(3, 14);
+      const part = bench.num * k;
+      const whole = bench.den * k;
+      return {
+        id: 'live_di_pctof_' + Date.now() + Math.random(),
+        deck: 'fdp',
+        isLive: true,
+        prompt: `${part} is what % of ${whole}?`,
+        momSay: `${part} is what percent of ${whole}?`,
+        answer: `${bench.pct}%`,
+        numAnswer: bench.pct,
+        unit: '%',
+        tip: `Simplify ${part}/${whole} by dividing both by ${k} → ${bench.num}/${bench.den} = ${bench.pct}%!`
+      };
+    },
+    // 7. Live Fast Percent Change (Old → New)
+    () => {
+      const spec = pick([
+        { num: 1, den: 4, pct: 25 },
+        { num: 1, den: 5, pct: 20 },
+        { num: 2, den: 5, pct: 40 },
+        { num: 3, den: 5, pct: 60 },
+        { num: 1, den: 2, pct: 50 },
+        { num: 3, den: 4, pct: 75 },
+        { num: 1, den: 8, pct: 12.5 }
+      ]);
+      const up = Math.random() < 0.6;
+      const k = randInt(4, 24);
+      const oldVal = spec.den * k;
+      const delta = spec.num * k;
+      const newVal = up ? oldVal + delta : oldVal - delta;
+      const signed = up ? spec.pct : -spec.pct;
+      return {
+        id: 'live_pctchg_' + Date.now() + Math.random(),
+        deck: 'fdp',
+        isLive: true,
+        prompt: `% change: ${oldVal} → ${newVal} = ?`,
+        momSay: `A number changes from ${oldVal} to ${newVal}. What is the percent change?`,
+        answer: `${up ? '+' : '−'}${spec.pct}%`,
+        numAnswer: String(signed),
+        unit: '%',
+        tip: `Change ÷ Original = ${up ? '+' : '−'}${delta} ÷ ${oldVal} = ${up ? '+' : '−'}${spec.num}/${spec.den} = ${up ? '+' : '−'}${spec.pct}%!`
+      };
+    },
+    // 8. Live Weighted Average Seesaw
+    () => {
+      const cfg = pick([
+        { a: 10, b: 40, r1: 1, r2: 2 },
+        { a: 10, b: 40, r1: 2, r2: 1 },
+        { a: 20, b: 50, r1: 1, r2: 2 },
+        { a: 20, b: 60, r1: 1, r2: 3 },
+        { a: 20, b: 60, r1: 3, r2: 1 },
+        { a: 10, b: 50, r1: 1, r2: 3 },
+        { a: 15, b: 45, r1: 2, r2: 1 },
+        { a: 30, b: 70, r1: 3, r2: 1 }
+      ]);
+      const ans = (cfg.a * cfg.r1 + cfg.b * cfg.r2) / (cfg.r1 + cfg.r2);
+      return {
+        id: 'live_seesaw_' + Date.now() + Math.random(),
+        deck: 'fdp',
+        isLive: true,
+        prompt: `Mix ${cfg.a}% & ${cfg.b}% in ratio ${cfg.r1}:${cfg.r2} → Final %?`,
+        momSay: `Mix a ${cfg.a} percent solution and a ${cfg.b} percent solution in ratio ${cfg.r1} to ${cfg.r2}. What is the final percent?`,
+        answer: `${ans}%`,
+        numAnswer: String(ans),
+        unit: '%',
+        tip: `Gap is ${cfg.b - cfg.a} split into ${cfg.r1 + cfg.r2} steps (${(cfg.b - cfg.a) / (cfg.r1 + cfg.r2)} each). Closer to the heavier weight → ${ans}%!`
+      };
+    }
+  ],
+
+  powers: [
+    // 1. Live Units Digit of Fresh Big Powers
+    () => {
+      const base = pick([2, 3, 7, 8, 4, 9]);
+      const cycles = {
+        2: [2, 4, 8, 6],
+        3: [3, 9, 7, 1],
+        7: [7, 9, 3, 1],
+        8: [8, 4, 2, 6],
+        4: [4, 6],
+        9: [9, 1]
+      };
+      const exp = randInt(21, 95);
+      const cyc = cycles[base];
+      const rem = exp % cyc.length;
+      const idx = rem === 0 ? cyc.length - 1 : rem - 1;
+      const ans = cyc[idx];
+      return {
+        id: 'live_unit_' + Date.now() + Math.random(),
+        deck: 'powers',
+        isLive: true,
+        prompt: `Units digit of ${base}^${exp} = ?`,
+        momSay: `What is the units digit of ${base} to the power of ${exp}?`,
+        answer: String(ans),
+        numAnswer: String(ans),
+        tip: `${base} cycles every ${cyc.length} powers (${cyc.join(', ')}). ${exp} ÷ ${cyc.length} gives remainder ${rem || cyc.length} → ends in ${ans}!`
+      };
+    }
+  ],
+
+  traps: [
+    // 1. Live Total Positive Factors Count from Prime Factorization
+    () => {
+      const a = randInt(1, 5);
+      const b = randInt(1, 4);
+      const useC = Math.random() < 0.5;
+      const c = useC ? randInt(1, 2) : 0;
+      const ans = (a + 1) * (b + 1) * (useC ? (c + 1) : 1);
+      const sup = n => String(n).replace(/1/g, '¹').replace(/2/g, '²').replace(/3/g, '³').replace(/4/g, '⁴').replace(/5/g, '⁵');
+      const expr = useC
+        ? `2${sup(a)} × 3${sup(b)} × 5${c > 1 ? sup(c) : ''}`
+        : `2${sup(a)} × 3${sup(b)}`;
+      const calc = useC
+        ? `(${a}+1)(${b}+1)(${c}+1) = ${a + 1} × ${b + 1} × ${c + 1} = ${ans}`
+        : `(${a}+1)(${b}+1) = ${a + 1} × ${b + 1} = ${ans}`;
+      return {
+        id: 'live_fac_' + Date.now() + Math.random(),
+        deck: 'traps',
+        isLive: true,
+        prompt: `Positive factors of ${expr}?`,
+        momSay: `How many positive factors does 2 to the ${a}, times 3 to the ${b}${useC ? `, times 5 to the ${c}` : ''} have?`,
+        answer: String(ans),
+        numAnswer: String(ans),
+        tip: `Add 1 to each prime exponent and multiply: ${calc}!`
+      };
     }
   ],
 
@@ -705,6 +846,70 @@ window.LIVE_GENERATORS = {
         numAnswer: String(ans),
         tip: `Never square them! a² − b² = (${a} − ${b})(${a} + ${b}) = ${diff} × ${sum} = ${ans}.`
       };
+    },
+    // 3. Live Mental Quadratics (Factor-Pair Spotting!)
+    () => {
+      let r1 = randInt(2, 9);
+      let r2 = randInt(2, 9);
+      while (r1 === r2) r2 = randInt(2, 9);
+      const lo = Math.min(r1, r2);
+      const hi = Math.max(r1, r2);
+      const sum = lo + hi;
+      const prod = lo * hi;
+      const askLarger = Math.random() < 0.5;
+      const ans = askLarger ? hi : lo;
+      const word = askLarger ? 'Larger' : 'Smaller';
+      return {
+        id: 'live_quad_' + Date.now() + Math.random(),
+        deck: 'algebra',
+        isLive: true,
+        prompt: `${word} root: x² − ${sum}x + ${prod} = 0`,
+        momSay: `What is the ${word.toLowerCase()} root of x squared minus ${sum} x plus ${prod} equals zero?`,
+        answer: String(ans),
+        numAnswer: String(ans),
+        tip: `Two numbers that add to ${sum} and multiply to ${prod}: (x − ${lo})(x − ${hi}) = 0 → roots are ${lo} and ${hi}!`
+      };
+    },
+    // 4. Live Mental Linear & LCM Fraction Equations
+    () => {
+      if (Math.random() < 0.5) {
+        const a = randInt(3, 9);
+        const x = randInt(4, 14);
+        const b = randInt(5, 19);
+        const sub = Math.random() < 0.5;
+        const rhs = sub ? a * x - b : a * x + b;
+        return {
+          id: 'live_lin_' + Date.now() + Math.random(),
+          deck: 'algebra',
+          isLive: true,
+          prompt: `Solve for x: ${a}x ${sub ? '−' : '+'} ${b} = ${rhs}`,
+          momSay: `Solve for x: ${a} x ${sub ? 'minus' : 'plus'} ${b} equals ${rhs}.`,
+          answer: String(x),
+          numAnswer: String(x),
+          tip: `${sub ? `Add ${b}` : `Subtract ${b}`} → ${a}x = ${a * x}, divide by ${a} → x = ${x}!`
+        };
+      } else {
+        const cfg = pick([
+          { d1: 2, d2: 3, lcm: 6, coeff: 5 },
+          { d1: 3, d2: 6, lcm: 6, coeff: 3 },
+          { d1: 2, d2: 4, lcm: 4, coeff: 3 },
+          { d1: 4, d2: 6, lcm: 12, coeff: 5 },
+          { d1: 2, d2: 6, lcm: 6, coeff: 4 }
+        ]);
+        const k = randInt(2, 6);
+        const x = cfg.lcm * k;
+        const rhs = cfg.coeff * k;
+        return {
+          id: 'live_lcm_' + Date.now() + Math.random(),
+          deck: 'algebra',
+          isLive: true,
+          prompt: `Solve: x/${cfg.d1} + x/${cfg.d2} = ${rhs}`,
+          momSay: `Solve for x: x over ${cfg.d1} plus x over ${cfg.d2} equals ${rhs}.`,
+          answer: String(x),
+          numAnswer: String(x),
+          tip: `Multiply everything by LCM (${cfg.lcm}): ${cfg.coeff}x = ${rhs * cfg.lcm} → x = ${x}!`
+        };
+      }
     }
   ],
 
@@ -767,6 +972,41 @@ window.LIVE_GENERATORS = {
         numAnswer: String(ans),
         tip: `Total parts = ${r1} + ${r2} = ${sum}. One part = ${total} ÷ ${sum} = ${mult} → ${label} = ${targetPart} × ${mult} = ${ans}!`
       };
+    },
+    // 4. Live Inclusive Integer & Multiples Counting Trap
+    () => {
+      if (Math.random() < 0.5) {
+        const a = randInt(11, 35);
+        const b = a + randInt(18, 55);
+        const ans = b - a + 1;
+        return {
+          id: 'live_incl_' + Date.now() + Math.random(),
+          deck: 'wordstats',
+          isLive: true,
+          prompt: `Integers from ${a} to ${b} inclusive?`,
+          momSay: `How many integers are there from ${a} to ${b} inclusive?`,
+          answer: String(ans),
+          numAnswer: String(ans),
+          tip: `Last − First + 1 ("add 1 before you're done!"): ${b} − ${a} + 1 = ${ans}.`
+        };
+      } else {
+        const step = pick([3, 4, 5, 6, 7]);
+        const k1 = randInt(2, 6);
+        const k2 = k1 + randInt(6, 15);
+        const first = step * k1;
+        const last = step * k2;
+        const ans = k2 - k1 + 1;
+        return {
+          id: 'live_mult_' + Date.now() + Math.random(),
+          deck: 'wordstats',
+          isLive: true,
+          prompt: `Multiples of ${step} from ${first} to ${last} inclusive?`,
+          momSay: `How many multiples of ${step} are from ${first} to ${last} inclusive?`,
+          answer: String(ans),
+          numAnswer: String(ans),
+          tip: `((Last − First) ÷ ${step}) + 1 = (${last - first} ÷ ${step}) + 1 = ${k2 - k1} + 1 = ${ans}!`
+        };
+      }
     }
   ]
 };

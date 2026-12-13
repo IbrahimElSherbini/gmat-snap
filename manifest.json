@@ -1,7 +1,7 @@
 {
   "name": "GMAT SNAP — Reflex Card Game",
   "short_name": "GMAT SNAP",
-  "description": "Fast GMAT Focus mental math, powers, fractions, and pattern recognition cards for Mom Quiz & Solo Drills.",
+  "description": "Fast GMAT Focus mental math, powers, fractions, and pattern recognition trainer for Solo & 2-Player Coach practice.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#FAF6EC",

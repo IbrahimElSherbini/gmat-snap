@@ -1,23 +1,29 @@
-// GMAT SNAP — Core Game Engine, Mom 3-Tap Stopwatch, Solo Hybrid Keypad & Progress Sync
+// GMAT SNAP — Core Engine: Solo & 2-Player Coach, Sliders, 3-Life Survival,
+// Shrinking Learn Queue, Sequential Next-Table Progression & Offline QR Sync
 
 (function () {
   const STORAGE_KEY = 'gmat_snap_state_v1';
 
-  const isWideBoot = typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 900px)').matches;
+  const isWideBoot = typeof window.matchMedia === 'function'
+    && window.matchMedia('(min-width: 900px)').matches;
 
   const defaultState = () => ({
-    homeTab: 'play',          // 'play' | 'study'
-    mode: isWideBoot ? 'solo' : 'mom', // Laptop defaults to Solo Drill; Phone defaults to Mom Quiz
-    soloStyle: 'hybrid',      // 'hybrid' | 'flip'
-    studyLevelFilter: 'all',  // 'all' | '1' | '2' | '3'
+    homeTab: 'play',             // 'play' | 'study'
+    mode: isWideBoot ? 'solo' : 'coach', // 'solo' | 'coach'
+    soloStyle: 'hybrid',         // 'hybrid' | 'flip'
+    format: 'cards',             // 'cards' | 'timed' | 'survival'
+    cardCount: 15,               // 5..50
+    timeMinutes: 2,              // 1..10
+    cardPool: 'all',             // 'all' | 'learned' | 'live' | 'weak'
+    studyLevelFilter: 'all',     // 'all' | '1' | '2' | '3'
+    showCompletedDrawer: false,
     selectedDecks: ['arithmetic', 'powers', 'fdp', 'traps', 'algebra', 'wordstats'],
-    roundType: '15',          // '10' | '15' | '25' | 'sprint'
-    quizLearnedOnly: false,
-    learnedPacks: [],         // array of STUDY_PACKS ids marked learned/crammed
+    learnedPacks: [],            // completed STUDY_PACKS ids
     muted: false,
     bestStreak: 0,
+    bestSurvival: 0,
     totalAnswered: 0,
-    cards: {}                 // { [cardId]: { status: 'weak'|'learning'|'mastered', fastStreak: 0, bestSec: null } }
+    cards: {}                    // { [cardId]: { status: 'weak'|'learning'|'mastered', fastStreak: 0, bestSec: null } }
   });
 
   let state = loadState();
@@ -27,10 +33,23 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
-      return Object.assign(defaultState(), parsed, {
+      const merged = Object.assign(defaultState(), parsed, {
         cards: parsed.cards || {},
         learnedPacks: Array.isArray(parsed.learnedPacks) ? parsed.learnedPacks : []
       });
+      // Migrate v1 fields cleanly
+      if (merged.mode === 'mom') merged.mode = 'coach';
+      if (parsed.quizLearnedOnly && !parsed.cardPool) merged.cardPool = 'learned';
+      if (parsed.roundType && !parsed.format) {
+        if (parsed.roundType === 'sprint') {
+          merged.format = 'timed';
+          merged.timeMinutes = 2;
+        } else if (/^\d+$/.test(parsed.roundType)) {
+          merged.format = 'cards';
+          merged.cardCount = Math.min(50, Math.max(5, parseInt(parsed.roundType, 10)));
+        }
+      }
+      return merged;
     } catch (e) {
       return defaultState();
     }
@@ -53,9 +72,7 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) audioCtx = new AC();
       }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
     } catch (e) {
       return null;
@@ -97,7 +114,7 @@
     },
     missed: () => {
       playTone(300, 0.11, 'sawtooth', 0.05, 0);
-      playTone(240, 0.14, 'sawtooth', 0.05, 0.07);
+      playTone(230, 0.16, 'sawtooth', 0.055, 0.07);
     },
     streak: () => {
       [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.12, 'triangle', 0.1, i * 0.055));
@@ -122,7 +139,7 @@
     for (let i = 0; i < count; i++) {
       particles.push({
         x: window.innerWidth * (0.25 + Math.random() * 0.5),
-        y: window.innerHeight * 0.38,
+        y: window.innerHeight * 0.36,
         vx: (Math.random() - 0.5) * 13,
         vy: -Math.random() * 12 - 4,
         size: 6 + Math.random() * 6,
@@ -188,22 +205,32 @@
   }
 
   function getWeakCardPool() {
-    return window.FIXED_CARDS.filter(c => {
-      const rec = state.cards[c.id];
-      return rec && rec.status === 'weak';
-    });
+    return window.FIXED_CARDS.filter(c => state.cards[c.id]?.status === 'weak');
   }
 
   function getDeckStats(deckId) {
     const fixed = window.FIXED_CARDS.filter(c => c.deck === deckId);
     let mastered = 0;
-    let weak = 0;
     fixed.forEach(c => {
-      const st = state.cards[c.id]?.status;
-      if (st === 'mastered') mastered++;
-      if (st === 'weak') weak++;
+      if (state.cards[c.id]?.status === 'mastered') mastered++;
     });
-    return { total: fixed.length, mastered, weak };
+    const liveCount = (window.LIVE_GENERATORS[deckId] || []).length;
+    return { total: fixed.length, mastered, liveCount };
+  }
+
+  function getNextUnlearnedPack(afterPackId) {
+    const packs = window.STUDY_PACKS || [];
+    if (packs.length === 0) return null;
+    const startIdx = afterPackId ? packs.findIndex(p => p.id === afterPackId) : -1;
+    // Search forward in exact progressive order first
+    for (let i = startIdx + 1; i < packs.length; i++) {
+      if (!state.learnedPacks.includes(packs[i].id)) return packs[i];
+    }
+    // Wrap around from beginning if earlier tables remain unlearned
+    for (let i = 0; i < Math.max(0, startIdx); i++) {
+      if (!state.learnedPacks.includes(packs[i].id)) return packs[i];
+    }
+    return null;
   }
 
   function weightedPick(pool, lastCardId) {
@@ -225,36 +252,45 @@
     return weighted[weighted.length - 1].card;
   }
 
-  function drawNextCard(poolDecks, customCards, lastCardId, learnedOnly = false) {
-    if (customCards && customCards.length > 0) {
-      return weightedPick(customCards, lastCardId);
+  function drawNextCard(sess, lastCardId) {
+    const poolMode = sess.cardPool;
+
+    // 1. Live Numbers Only — 100% infinite fresh generated questions!
+    if (poolMode === 'live') {
+      const decksWithLive = sess.decks.filter(d => (window.LIVE_GENERATORS[d] || []).length > 0);
+      const activeLiveDecks = decksWithLive.length > 0 ? decksWithLive : Object.keys(window.LIVE_GENERATORS);
+      const pickedDeck = activeLiveDecks[Math.floor(Math.random() * activeLiveDecks.length)];
+      const gens = window.LIVE_GENERATORS[pickedDeck];
+      return gens[Math.floor(Math.random() * gens.length)]();
     }
 
-    // If "Quiz Only Learned Tables" is ON and user has at least 1 learned table
-    if (learnedOnly && state.learnedPacks.length > 0) {
+    // 2. Weak Spots Pool
+    if (poolMode === 'weak') {
+      const weak = getWeakCardPool();
+      if (weak.length > 0) return weightedPick(weak, lastCardId);
+    }
+
+    // 3. Learned Tables Only
+    if (poolMode === 'learned' && state.learnedPacks.length > 0) {
       const { cards, liveDecks } = getLearnedCardsAndLiveDecks();
-      if (liveDecks.length > 0 && (cards.length === 0 || Math.random() < 0.25)) {
+      if (liveDecks.length > 0 && (cards.length === 0 || Math.random() < 0.28)) {
         const ld = liveDecks[Math.floor(Math.random() * liveDecks.length)];
         const gens = window.LIVE_GENERATORS[ld] || [];
         if (gens.length > 0) return gens[Math.floor(Math.random() * gens.length)]();
       }
-      if (cards.length > 0) {
-        return weightedPick(cards, lastCardId);
-      }
+      if (cards.length > 0) return weightedPick(cards, lastCardId);
     }
 
-    // Standard deck selection across selected decks
-    const activeDecks = poolDecks.length > 0 ? poolDecks : ['arithmetic'];
+    // 4. All Cards (Smart Mix of Fixed + Live across selected decks)
+    const activeDecks = sess.decks.length > 0 ? sess.decks : ['arithmetic'];
     const pickedDeckId = activeDecks[Math.floor(Math.random() * activeDecks.length)];
     const fixedInDeck = window.FIXED_CARDS.filter(c => c.deck === pickedDeckId);
     const liveInDeck = window.LIVE_GENERATORS[pickedDeckId] || [];
 
-    // Mix live random generators (~36% when available) with fixed cards
-    if (fixedInDeck.length === 0 || (liveInDeck.length > 0 && Math.random() < 0.36)) {
+    if (fixedInDeck.length === 0 || (liveInDeck.length > 0 && Math.random() < 0.38)) {
       const gen = liveInDeck[Math.floor(Math.random() * liveInDeck.length)];
       return gen();
     }
-
     return weightedPick(fixedInDeck, lastCardId);
   }
 
@@ -262,12 +298,13 @@
   // ACTIVE ROUND SESSION STATE
   // ==========================================================================
   let session = null;
+  let lastSessionConfig = null;
   let cardTimerId = null;
-  let sprintTimerId = null;
+  let countdownTimerId = null;
 
   function clearTimers() {
     if (cardTimerId) { clearInterval(cardTimerId); cardTimerId = null; }
-    if (sprintTimerId) { clearInterval(sprintTimerId); sprintTimerId = null; }
+    if (countdownTimerId) { clearInterval(countdownTimerId); countdownTimerId = null; }
   }
 
   function startRound(options = {}) {
@@ -275,10 +312,25 @@
     const customCards = options.customCards || null;
     const cramPackId = options.cramPackId || null;
     const activeMode = options.overrideMode || state.mode;
-    const isSprint = !customCards && state.roundType === 'sprint';
+    const format = customCards ? 'cards' : state.format;
+    const totalSeconds = format === 'timed' ? (state.timeMinutes * 60) : 0;
     const targetCount = customCards
       ? customCards.length
-      : isSprint ? 999 : parseInt(state.roundType, 10) || 15;
+      : format === 'cards' ? state.cardCount : 9999;
+
+    // Validate learned/weak pools cleanly so user never hits an empty round
+    let pool = options.overridePool || state.cardPool;
+    if (!customCards && pool === 'learned' && getLearnedCardsAndLiveDecks().cards.length === 0) {
+      state.homeTab = 'study';
+      saveState();
+      renderHomeScreen();
+      return;
+    }
+    if (!customCards && pool === 'weak' && getWeakCardPool().length === 0) {
+      pool = 'all';
+    }
+
+    lastSessionConfig = { customCards, cramPackId, overrideMode: options.overrideMode, overridePool: options.overridePool };
 
     const shuffledCustom = customCards
       ? [...customCards].sort(() => Math.random() - 0.5)
@@ -286,62 +338,73 @@
 
     session = {
       mode: activeMode,
+      format,
+      cardPool: pool,
       decks: [...state.selectedDecks],
-      learnedOnly: !customCards && state.quizLearnedOnly && state.learnedPacks.length > 0,
       cramPackId,
       cramRetries: {},
       customCards: customCards ? [...customCards] : null,
       remainingCustom: shuffledCustom,
-      isSprint,
-      sprintSecondsLeft: 120,
+      totalSeconds,
+      secondsLeft: totalSeconds,
+      lives: 3,
+      maxLives: 3,
       targetCount,
       index: 0,
       streak: 0,
       roundBestStreak: 0,
-      history: [],            // { card, grade: 'fast'|'slow'|'missed', sec }
+      history: [],
       currentCard: null,
-      phase: 'breather',      // Mom: 'breather' | 'live' | 'locked' ; Solo: 'keypad' | 'flip_front' | 'flip_back'
+      phase: 'breather',
       cardStartMs: 0,
       lockedSec: 0,
       hintPeeked: false,
       typedVal: '',
       keypadSolving: false,
-      lastUndo: null
+      showDesktopPad: false,
+      lastUndo: null,
+      endedEarly: false,
+      newSurvivalRecord: false
     };
 
     SFX.draw();
     showScreen('screen-play');
 
-    if (session.isSprint) {
-      sprintTimerId = setInterval(() => {
-        session.sprintSecondsLeft--;
-        updateSprintClockUI();
-        if (session.sprintSecondsLeft <= 0) {
-          finishRound();
+    if (session.format === 'timed') {
+      countdownTimerId = setInterval(() => {
+        session.secondsLeft--;
+        updatePlayTopHUD();
+        if (session.secondsLeft <= 0) {
+          finishRound(false);
         }
       }, 1000);
     }
 
-    prepareNextCard(true);
+    prepareNextCard();
   }
 
-  function prepareNextCard(isFirst = false) {
+  function prepareNextCard() {
     clearInterval(cardTimerId);
     cardTimerId = null;
 
+    if (session.format === 'survival' && session.lives <= 0) {
+      finishRound(false);
+      return;
+    }
+
     if (session.remainingCustom) {
       if (session.remainingCustom.length === 0) {
-        finishRound();
+        finishRound(false);
         return;
       }
       session.currentCard = session.remainingCustom.shift();
     } else {
-      if (!session.isSprint && session.index >= session.targetCount) {
-        finishRound();
+      if (session.format === 'cards' && session.index >= session.targetCount) {
+        finishRound(false);
         return;
       }
       const lastId = session.currentCard?.id || null;
-      session.currentCard = drawNextCard(session.decks, null, lastId, session.learnedOnly);
+      session.currentCard = drawNextCard(session, lastId);
     }
 
     session.index++;
@@ -349,11 +412,10 @@
     session.typedVal = '';
     session.keypadSolving = false;
 
-    if (session.mode === 'mom') {
+    if (session.mode === 'coach') {
       session.phase = 'breather';
       renderPlayScreen();
     } else {
-      // Solo Mode jumps right into the card for brisk flow
       const useKeypad = state.soloStyle === 'hybrid' && Boolean(session.currentCard.numAnswer);
       session.phase = useKeypad ? 'keypad' : 'flip_front';
       beginCardStopwatch();
@@ -369,13 +431,7 @@
       if (!el) return;
       const sec = (performance.now() - session.cardStartMs) / 1000;
       el.textContent = sec.toFixed(1).padStart(4, '0') + 's';
-      if (sec <= 3.8) {
-        el.style.background = '#6EE7B7';
-      } else if (sec <= 6.5) {
-        el.style.background = '#FDE047';
-      } else {
-        el.style.background = '#FDA4AF';
-      }
+      el.style.background = sec <= 3.8 ? '#6EE7B7' : sec <= 6.5 ? '#FDE047' : '#FDA4AF';
     }, 100);
   }
 
@@ -388,6 +444,7 @@
       prevRoundBest: session.roundBestStreak,
       prevGlobalBest: state.bestStreak,
       prevTotal: state.totalAnswered,
+      prevLives: session.lives,
       prevCardRec: card.isLive ? undefined : (state.cards[card.id] ? { ...state.cards[card.id] } : null)
     };
     session.history.push({ card, grade, sec: secNum });
@@ -407,10 +464,19 @@
       SFX.slow();
     } else {
       session.streak = 0;
+      if (session.format === 'survival') {
+        session.lives = Math.max(0, session.lives - 1);
+        const hPill = document.getElementById('play-hearts-pill');
+        if (hPill) {
+          hPill.classList.remove('heart-shake');
+          void hPill.offsetWidth;
+          hPill.classList.add('heart-shake');
+        }
+      }
       SFX.missed();
     }
 
-    // Update persistent mastery for fixed cards
+    // Persistent mastery for fixed cards
     if (!card.isLive) {
       const prev = state.cards[card.id] || { status: 'new', fastStreak: 0, bestSec: null };
       if (grade === 'fast') {
@@ -428,7 +494,7 @@
       state.cards[card.id] = prev;
     }
 
-    // Smart Cram Re-Queue: if slow/missed during a Mini-Table Cram, re-ask 2-3 cards later once!
+    // Smart Cram Re-Queue: slow/missed during a Mini-Table Cram gets 1 retry 2 cards later
     if (session.cramPackId && grade !== 'fast' && session.remainingCustom) {
       const tries = session.cramRetries[card.id] || 0;
       if (tries < 1) {
@@ -442,23 +508,21 @@
     saveState();
   }
 
-  function undoLastMomGrade() {
-    if (!session || !session.lastUndo || session.mode !== 'mom' || session.phase !== 'breather') return;
+  function undoLastCoachGrade() {
+    if (!session || !session.lastUndo || session.mode !== 'coach' || session.phase !== 'breather') return;
     const u = session.lastUndo;
     if (session.remainingCustom && session.currentCard) {
-      session.remainingCustom.push(session.currentCard);
+      session.remainingCustom.unshift(session.currentCard);
     }
     session.history.pop();
     session.streak = u.prevStreak;
     session.roundBestStreak = u.prevRoundBest;
     state.bestStreak = u.prevGlobalBest;
     state.totalAnswered = u.prevTotal;
+    session.lives = u.prevLives;
     if (!u.card.isLive) {
-      if (u.prevCardRec === null) {
-        delete state.cards[u.card.id];
-      } else if (u.prevCardRec) {
-        state.cards[u.card.id] = u.prevCardRec;
-      }
+      if (u.prevCardRec === null) delete state.cards[u.card.id];
+      else if (u.prevCardRec) state.cards[u.card.id] = u.prevCardRec;
     }
     session.index = Math.max(1, session.index - 1);
     session.currentCard = u.card;
@@ -470,25 +534,44 @@
     renderPlayScreen();
   }
 
-  function finishRound() {
+  function finishRound(endedEarly = false) {
     clearTimers();
-    if (session.history.length === 0) {
+    if (!session || session.history.length === 0) {
       showHome();
       return;
     }
-    // Auto-mark Mini-Table as Learned upon finishing a Cram round
-    if (session.cramPackId && !state.learnedPacks.includes(session.cramPackId)) {
-      state.learnedPacks.push(session.cramPackId);
-      saveState();
+    session.endedEarly = endedEarly;
+
+    // Update 3-Life Survival high score (counts even when ending early cleanly!)
+    if (session.format === 'survival') {
+      const solved = session.history.filter(h => h.grade !== 'missed').length;
+      if (solved > (state.bestSurvival || 0)) {
+        state.bestSurvival = solved;
+        session.newSurvivalRecord = true;
+      }
     }
+
+    // Mark Mini-Table Completed upon finishing a Cram round (not if bailed out after 1 card!)
+    if (session.cramPackId && !endedEarly) {
+      if (!state.learnedPacks.includes(session.cramPackId)) {
+        state.learnedPacks.push(session.cramPackId);
+      }
+      // Advance active study selection sequentially to the exact next unlearned table!
+      const nextPack = getNextUnlearnedPack(session.cramPackId);
+      if (nextPack) {
+        loadPackIntoActiveState(nextPack.id);
+      }
+    }
+
+    saveState();
     SFX.finish();
-    fireConfetti(65);
+    fireConfetti(session.newSurvivalRecord ? 80 : 55);
     renderSummaryScreen();
     showScreen('screen-summary');
   }
 
   // ==========================================================================
-  // SCREEN NAVIGATION & UI RENDERING
+  // SCREEN NAVIGATION & HOME RENDERING
   // ==========================================================================
   function showScreen(id) {
     ['screen-home', 'screen-study', 'screen-play', 'screen-summary'].forEach(s => {
@@ -504,15 +587,12 @@
   }
 
   function renderHomeScreen() {
-    // Mute icon
     document.getElementById('btn-mute').textContent = state.muted ? '🔇' : '🔊';
 
-    // Total mastered badge
     const totalFixed = window.FIXED_CARDS.length;
     const totalMastered = window.FIXED_CARDS.filter(c => state.cards[c.id]?.status === 'mastered').length;
     document.getElementById('mastery-pill').textContent = `🏆 ${totalMastered}/${totalFixed}`;
 
-    // Top Nav Tabs (Play Quiz vs Study & Cram)
     const isStudy = state.homeTab === 'study';
     document.getElementById('nav-tab-play').classList.toggle('active', !isStudy);
     document.getElementById('nav-tab-study').classList.toggle('active', isStudy);
@@ -524,115 +604,192 @@
       return;
     }
 
-    // Mode tabs
-    const tabMom = document.getElementById('tab-mode-mom');
-    const tabSolo = document.getElementById('tab-mode-solo');
-    tabMom.className = 'mode-tab ' + (state.mode === 'mom' ? 'active-mom' : '');
-    tabSolo.className = 'mode-tab ' + (state.mode === 'solo' ? 'active-solo' : '');
+    // 1. Players mode switch
+    document.getElementById('tab-mode-solo').className = 'mode-tab ' + (state.mode === 'solo' ? 'active-solo' : '');
+    document.getElementById('tab-mode-coach').className = 'mode-tab ' + (state.mode === 'coach' ? 'active-mom' : '');
 
-    // Solo style row
-    const soloRow = document.getElementById('solo-style-wrap');
-    soloRow.classList.toggle('hidden', state.mode !== 'solo');
-    document.getElementById('chip-hybrid').classList.toggle('selected', state.soloStyle === 'hybrid');
-    document.getElementById('chip-flip').classList.toggle('selected', state.soloStyle === 'flip');
+    // Compact Solo input toggle
+    const soloWrap = document.getElementById('solo-style-wrap');
+    soloWrap.classList.toggle('hidden', state.mode !== 'solo');
+    document.getElementById('btn-solo-style-toggle').textContent = state.soloStyle === 'hybrid'
+      ? '🔢 Type + Flip (switch to Flip Only)'
+      : '🃏 Flip All Cards (switch to Type + Flip)';
 
-    // Quiz Learned Only Toggle
-    const learnedInfo = getLearnedCardsAndLiveDecks();
-    const hasLearned = state.learnedPacks.length > 0 && learnedInfo.cards.length > 0;
-    const learnedActive = state.quizLearnedOnly && hasLearned;
-    const learnedBtn = document.getElementById('btn-learned-toggle');
-    const learnedPill = document.getElementById('learned-toggle-pill');
-    const learnedSub = document.getElementById('learned-toggle-sub');
-    learnedBtn.classList.toggle('on', learnedActive);
-    if (learnedActive) {
-      learnedPill.textContent = 'ON';
-      learnedPill.style.background = '#6EE7B7';
-      learnedSub.textContent = `Quizzing ${state.learnedPacks.length} learned table${state.learnedPacks.length === 1 ? '' : 's'} (${learnedInfo.cards.length} cards)`;
-    } else if (hasLearned) {
-      learnedPill.textContent = 'OFF';
-      learnedPill.style.background = '#E4E4E7';
-      learnedSub.textContent = `Tap to quiz only your ${state.learnedPacks.length} learned table${state.learnedPacks.length === 1 ? '' : 's'}`;
-    } else {
-      learnedPill.textContent = '0 Learned';
-      learnedPill.style.background = '#FEF9C3';
-      learnedSub.textContent = 'Cram or mark a table in 📚 Study & Cram first!';
-    }
-    document.getElementById('decks-section').classList.toggle('hidden', learnedActive);
-    document.getElementById('panel-play-setup').classList.toggle('learned-only-mode', learnedActive);
-
-    // Deck grid
-    const grid = document.getElementById('deck-grid');
-    grid.innerHTML = '';
-    window.GMAT_DECKS.forEach(d => {
-      const isOn = state.selectedDecks.includes(d.id);
-      const st = getDeckStats(d.id);
-      const pct = st.total > 0 ? Math.round((st.mastered / st.total) * 100) : 100;
-
-      const btn = document.createElement('button');
-      btn.className = 'deck-card' + (isOn ? '' : ' off');
-      btn.style.background = d.color;
-      btn.innerHTML = `
-        <div>
-          <div class="deck-top">
-            <span class="deck-emoji">${d.emoji}</span>
-            <span class="deck-check">✓</span>
-          </div>
-          <div class="deck-name">${d.name}</div>
-          <div class="deck-sub">${d.sub}</div>
-        </div>
-        ${st.total > 0 ? `
-          <div class="deck-meter-wrap">
-            <div class="deck-meter"><div class="deck-meter-fill" style="width:${pct}%"></div></div>
-            <span class="deck-stat mono">${st.mastered}/${st.total}</span>
-          </div>
-        ` : `
-          <div class="deck-meter-wrap">
-            <span class="deck-stat">♾️ Infinite Live Drills</span>
-          </div>
-        `}
-      `;
-      btn.onclick = () => {
-        SFX.tap();
-        if (state.selectedDecks.includes(d.id)) {
-          if (state.selectedDecks.length > 1) {
-            state.selectedDecks = state.selectedDecks.filter(x => x !== d.id);
-          }
-        } else {
-          state.selectedDecks.push(d.id);
-        }
-        saveState();
-        renderHomeScreen();
-      };
-      grid.appendChild(btn);
+    // 2. Game Format & Dynamic Slider / Survival Box
+    ['cards', 'timed', 'survival'].forEach(f => {
+      document.getElementById('fmt-' + f).classList.toggle('selected', state.format === f);
     });
+    document.getElementById('slider-cards-box').classList.toggle('hidden', state.format !== 'cards');
+    document.getElementById('slider-timed-box').classList.toggle('hidden', state.format !== 'timed');
+    document.getElementById('survival-info-box').classList.toggle('hidden', state.format !== 'survival');
 
-    // Round length chips
-    ['10', '15', '25', 'sprint'].forEach(rt => {
-      document.getElementById('rt-' + rt).classList.toggle('selected', state.roundType === rt);
-    });
+    document.getElementById('cards-slider').value = state.cardCount;
+    document.getElementById('cards-slider-val').textContent = `${state.cardCount} Cards`;
+    document.getElementById('timed-slider').value = state.timeMinutes;
+    document.getElementById('timed-slider-val').textContent = `${state.timeMinutes} Min`;
+    document.getElementById('survival-best-label').textContent = `Best Run: ${state.bestSurvival || 0} solved 🔥`;
 
-    // Weak spots banner
+    // 3. Card Pool Bar + 6 Decks
     const weakCards = getWeakCardPool();
-    const weakBtn = document.getElementById('btn-weak-drill');
-    if (weakCards.length > 0) {
-      weakBtn.classList.remove('hidden');
-      document.getElementById('weak-count-label').textContent = `${weakCards.length} card${weakCards.length === 1 ? '' : 's'} →`;
-    } else {
-      weakBtn.classList.add('hidden');
+    const learnedInfo = getLearnedCardsAndLiveDecks();
+
+    if (state.cardPool === 'weak' && weakCards.length === 0) {
+      state.cardPool = 'all';
     }
 
-    // CTA label
-    const modeWord = state.mode === 'mom' ? 'Mom Quiz' : 'Solo Drill';
-    const lenWord = state.roundType === 'sprint' ? '2-Min Sprint' : `${state.roundType} Cards`;
-    document.getElementById('btn-start-round').textContent = `Start ${modeWord} (${lenWord}) →`;
+    const weakPill = document.getElementById('pool-weak');
+    weakPill.classList.toggle('hidden', weakCards.length === 0);
+    weakPill.textContent = `🔴 Weak (${weakCards.length})`;
+
+    ['all', 'learned', 'live', 'weak'].forEach(p => {
+      document.getElementById('pool-' + p).classList.toggle('active', state.cardPool === p);
+    });
+
+    const showDecks = state.cardPool === 'all' || state.cardPool === 'live';
+    document.getElementById('btn-select-all').classList.toggle('hidden', !showDecks);
+    document.getElementById('deck-grid').classList.toggle('hidden', !showDecks);
+    const poolSummary = document.getElementById('pool-summary-card');
+    poolSummary.classList.toggle('hidden', showDecks);
+
+    const descEl = document.getElementById('pool-desc-line');
+    if (state.cardPool === 'all') {
+      descEl.textContent = 'Smart mix of memorized reflexes & live generated drills across your chosen decks.';
+    } else if (state.cardPool === 'live') {
+      descEl.textContent = '100% infinite freshly generated numbers every card — zero memorized repeat cards!';
+    } else if (state.cardPool === 'learned') {
+      descEl.textContent = 'Quizzes only from the bite-sized tables you completed in 📚 Learn.';
+    } else {
+      descEl.textContent = 'Targeted repair round focusing strictly on cards previously marked Slow or Missed.';
+    }
+
+    if (showDecks) {
+      const grid = document.getElementById('deck-grid');
+      grid.innerHTML = '';
+      window.GMAT_DECKS.forEach(d => {
+        const isOn = state.selectedDecks.includes(d.id);
+        const st = getDeckStats(d.id);
+        const pct = st.total > 0 ? Math.round((st.mastered / st.total) * 100) : 100;
+
+        const btn = document.createElement('button');
+        btn.className = 'deck-card' + (isOn ? '' : ' off');
+        btn.style.background = d.color;
+        btn.innerHTML = `
+          <div>
+            <div class="deck-top">
+              <span class="deck-emoji">${d.emoji}</span>
+              <span class="deck-check">✓</span>
+            </div>
+            <div class="deck-name">${d.name}</div>
+            <div class="deck-sub">${d.sub}</div>
+          </div>
+          ${state.cardPool === 'live' ? `
+            <div class="deck-meter-wrap">
+              <span class="deck-stat">🎲 ${st.liveCount} live generator${st.liveCount === 1 ? '' : 's'}</span>
+            </div>
+          ` : `
+            <div class="deck-meter-wrap">
+              <div class="deck-meter"><div class="deck-meter-fill" style="width:${pct}%"></div></div>
+              <span class="deck-stat mono">${st.mastered}/${st.total}</span>
+            </div>
+          `}
+        `;
+        btn.onclick = () => {
+          SFX.tap();
+          if (state.selectedDecks.includes(d.id)) {
+            if (state.selectedDecks.length > 1) {
+              state.selectedDecks = state.selectedDecks.filter(x => x !== d.id);
+            }
+          } else {
+            state.selectedDecks.push(d.id);
+          }
+          saveState();
+          renderHomeScreen();
+        };
+        grid.appendChild(btn);
+      });
+    } else if (state.cardPool === 'learned') {
+      if (state.learnedPacks.length === 0) {
+        poolSummary.innerHTML = `
+          <div style="font-size:32px;">📚</div>
+          <div style="font-size:16px; font-weight:900;">No Completed Tables Yet</div>
+          <div style="font-size:12.5px; font-weight:700; color:var(--muted); max-width:300px;">
+            Finish your first bite-sized table in <strong>Learn</strong> and it will automatically unlock here!
+          </div>
+          <button id="btn-goto-learn" class="ink-btn-sm" style="margin-top:6px; padding:10px 16px; background:var(--c-arithmetic); font-size:13px;">
+            Open 📚 Learn Tables →
+          </button>
+        `;
+        document.getElementById('btn-goto-learn').onclick = () => {
+          SFX.tap(); state.homeTab = 'study'; saveState(); renderHomeScreen();
+        };
+      } else {
+        poolSummary.innerHTML = `
+          <div style="font-size:32px;">✅</div>
+          <div style="font-size:17px; font-weight:900;">${state.learnedPacks.length} / ${(window.STUDY_PACKS || []).length} Tables Unlocked</div>
+          <div style="font-size:12.5px; font-weight:700; color:var(--muted); max-width:320px;">
+            Drawing from <strong>${learnedInfo.cards.length} learned cards</strong>${learnedInfo.liveDecks.length > 0 ? ' + linked live drills' : ''}, automatically weighting your weak spots.
+          </div>
+        `;
+      }
+    } else if (state.cardPool === 'weak') {
+      poolSummary.innerHTML = `
+        <div style="font-size:32px;">🎯</div>
+        <div style="font-size:17px; font-weight:900;">${weakCards.length} Weak-Spot Card${weakCards.length === 1 ? '' : 's'} Ready</div>
+        <div style="font-size:12.5px; font-weight:700; color:var(--muted); max-width:320px;">
+          Every card you previously missed or solved slowly — clear them fast twice to promote them to Mastered!
+        </div>
+      `;
+    }
+
+    // 4. Start Button Label
+    const modeWord = state.mode === 'coach' ? '2-Player' : 'Solo';
+    const ctaText = state.format === 'survival'
+      ? `Start 3-Life Survival (${modeWord}) →`
+      : state.format === 'timed'
+        ? `Start ${state.timeMinutes}-Min Timed (${modeWord}) →`
+        : `Start ${state.cardCount}-Card ${modeWord} →`;
+    document.getElementById('btn-start-round').textContent = ctaText;
   }
 
-  function updateSprintClockUI() {
-    const pill = document.getElementById('play-counter-pill');
-    if (!pill || !session || !session.isSprint) return;
-    const m = Math.floor(session.sprintSecondsLeft / 60);
-    const s = String(session.sprintSecondsLeft % 60).padStart(2, '0');
-    pill.textContent = `⚡ ${m}:${s}`;
+  // ==========================================================================
+  // PLAY SCREEN HUD & RENDERING
+  // ==========================================================================
+  function updatePlayTopHUD() {
+    if (!session) return;
+    const counterPill = document.getElementById('play-counter-pill');
+    const heartsPill = document.getElementById('play-hearts-pill');
+    const progressTrack = document.getElementById('play-progress-track');
+    const fill = document.getElementById('play-progress-fill');
+    const deck = deckMap[session.currentCard?.deck] || window.GMAT_DECKS[0];
+
+    if (session.format === 'survival') {
+      heartsPill.classList.remove('hidden');
+      heartsPill.textContent = '❤️'.repeat(session.lives) + '🖤'.repeat(session.maxLives - session.lives);
+      const solved = session.history.filter(h => h.grade !== 'missed').length;
+      counterPill.textContent = `Solved: ${solved}`;
+      progressTrack.classList.add('hidden');
+    } else if (session.format === 'timed') {
+      heartsPill.classList.add('hidden');
+      progressTrack.classList.remove('hidden');
+      const sLeft = Math.max(0, session.secondsLeft);
+      const m = Math.floor(sLeft / 60);
+      const s = String(sLeft % 60).padStart(2, '0');
+      counterPill.textContent = `⏱ ${m}:${s}`;
+      counterPill.style.background = sLeft <= 15 ? '#FDA4AF' : '#FFFFFF';
+      fill.style.background = sLeft <= 15 ? '#FDA4AF' : deck.color;
+      fill.style.width = `${Math.max(3, (sLeft / session.totalSeconds) * 100)}%`;
+    } else {
+      heartsPill.classList.add('hidden');
+      progressTrack.classList.remove('hidden');
+      counterPill.style.background = '#FFFFFF';
+      counterPill.textContent = `Card ${session.index} / ${session.targetCount}`;
+      fill.style.background = deck.color;
+      const doneCount = session.phase === 'breather' ? session.index - 1 : session.index;
+      fill.style.width = `${Math.min(100, Math.max(5, (doneCount / session.targetCount) * 100))}%`;
+    }
+
+    document.getElementById('play-streak-pill').textContent = `🔥 ${session.streak}`;
+    document.getElementById('btn-play-mute').textContent = state.muted ? '🔇' : '🔊';
   }
 
   function renderPlayScreen() {
@@ -640,38 +797,20 @@
     const card = session.currentCard;
     const deck = deckMap[card.deck] || window.GMAT_DECKS[0];
 
-    // Top bar
-    const counterPill = document.getElementById('play-counter-pill');
-    if (session.isSprint) {
-      updateSprintClockUI();
-    } else {
-      counterPill.textContent = `Card ${session.index} / ${session.targetCount}`;
-    }
-    document.getElementById('play-streak-pill').textContent = `🔥 ${session.streak}`;
-    document.getElementById('btn-play-mute').textContent = state.muted ? '🔇' : '🔊';
-
-    // Progress bar
-    const fill = document.getElementById('play-progress-fill');
-    fill.style.background = deck.color;
-    if (session.isSprint) {
-      fill.style.width = `${Math.max(4, (session.sprintSecondsLeft / 120) * 100)}%`;
-    } else {
-      const doneCount = session.phase === 'breather' ? session.index - 1 : session.index;
-      fill.style.width = `${Math.min(100, Math.max(5, (doneCount / session.targetCount) * 100))}%`;
-    }
+    updatePlayTopHUD();
 
     const stage = document.getElementById('play-stage');
     stage.innerHTML = '';
 
     // ------------------------------------------------------------------------
-    // MOM MODE: 3-TAP FLOW (Breather → Live Stopwatch → Frozen Grade)
+    // 2-PLAYER COACH MODE: 3-TAP FLOW (Breather → Live Stopwatch → Frozen Grade)
     // ------------------------------------------------------------------------
-    if (session.mode === 'mom') {
+    if (session.mode === 'coach') {
       if (session.phase === 'breather') {
         const lastEntry = session.history[session.history.length - 1];
         const lastNote = lastEntry
           ? `Last card: ${lastEntry.sec.toFixed(1)}s (${lastEntry.grade.toUpperCase()})`
-          : `Mom holds the phone · Tap below when both of you are ready`;
+          : `Coach holds the screen · Tap when both players are ready`;
 
         const wrap = document.createElement('div');
         wrap.className = 'pop-in';
@@ -681,9 +820,9 @@
             <span style="font-size:12.5px; font-weight:800; color:var(--muted);">
               ${escapeHtml(lastNote)}
             </span>
-            ${session.lastUndo ? `<button id="btn-mom-undo" class="undo-pill">↩ Undo</button>` : ''}
+            ${session.lastUndo ? `<button id="btn-coach-undo" class="undo-pill">↩ Undo <span class="kbd-hint">Z</span></button>` : ''}
           </div>
-          <button id="btn-mom-draw" class="card-back" style="background-color:${deck.color};">
+          <button id="btn-coach-draw" class="card-back" style="background-color:${deck.color};">
             <div class="card-back-inner">
               <div class="ink-pill" style="background:${deck.soft}; margin-bottom:10px;">
                 <span>${deck.emoji}</span>
@@ -694,16 +833,16 @@
                 Tap to Draw Card ${session.index}
               </div>
               <div style="font-size:12.5px; font-weight:700; color:var(--muted); margin-top:5px;">
-                Flips card up & starts Ibrahim's timer
+                Flips card up &amp; starts stopwatch <span class="kbd-hint">Space</span>
               </div>
             </div>
           </button>
         `;
         stage.appendChild(wrap);
         if (session.lastUndo) {
-          document.getElementById('btn-mom-undo').onclick = undoLastMomGrade;
+          document.getElementById('btn-coach-undo').onclick = undoLastCoachGrade;
         }
-        document.getElementById('btn-mom-draw').onclick = () => {
+        document.getElementById('btn-coach-draw').onclick = () => {
           SFX.draw();
           session.phase = 'live';
           beginCardStopwatch();
@@ -726,31 +865,31 @@
                 <span class="ink-pill" style="background:${deck.color};">${deck.emoji} ${escapeHtml(deck.name)}</span>
                 <span id="live-stopwatch" class="ink-pill mono" style="background:#6EE7B7; font-size:14px;">00.0s</span>
               </div>
-              <div class="ask-tag">🗣️ Read Out Loud to Ibrahim</div>
+              <div class="ask-tag">🗣️ Ask Out Loud</div>
               <div class="question-main">${escapeHtml(spoken)}</div>
               ${showMathSub ? `<div class="question-sub mono">${escapeHtml(card.prompt)}</div>` : ''}
             </div>
 
             <div>
               <div class="answer-banner">
-                <span class="answer-label">✅ Answer<br><span style="font-size:9.5px; opacity:0.8;">(Mom Only)</span></span>
+                <span class="answer-label">✅ Answer<br><span style="font-size:9.5px; opacity:0.8;">(Coach Only)</span></span>
                 <span class="answer-val">${escapeHtml(card.answer)}</span>
               </div>
 
               <div style="margin-top:11px;">
                 <button id="btn-peek-tip" class="ink-btn-sm" style="background:var(--paper); padding:6px 11px; font-size:12px;">
-                  ${session.hintPeeked ? '💡 Hide Coach Tip' : '💡 Stuck? Peek Coach Tip'}
+                  ${session.hintPeeked ? '💡 Hide Coach Tip' : '💡 Stuck? Peek Coach Tip'} <span class="kbd-hint">H</span>
                 </button>
                 <div id="live-coach-box" class="coach-box ${session.hintPeeked ? '' : 'hidden'}">
-                  <div class="coach-title">💡 Coach Tip to Teach Him</div>
+                  <div class="coach-title">💡 Coach Tip</div>
                   <div class="coach-text">${escapeHtml(card.tip)}</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <button id="btn-mom-lock" class="ink-btn" style="width:100%; padding:17px; background:#FDA4AF; font-size:16px; text-transform:uppercase; letter-spacing:0.03em;">
-            ⏹ Stop — He Answered!
+          <button id="btn-coach-lock" class="ink-btn" style="width:100%; padding:17px; background:#FDA4AF; font-size:16px; text-transform:uppercase; letter-spacing:0.03em;">
+            ⏹ Stop — Answered! <span class="kbd-hint">Space</span>
           </button>
         `;
         stage.appendChild(wrap);
@@ -759,12 +898,12 @@
           SFX.tap();
           session.hintPeeked = !session.hintPeeked;
           document.getElementById('live-coach-box').classList.toggle('hidden', !session.hintPeeked);
-          document.getElementById('btn-peek-tip').textContent = session.hintPeeked
+          document.getElementById('btn-peek-tip').innerHTML = (session.hintPeeked
             ? '💡 Hide Coach Tip'
-            : '💡 Stuck? Peek Coach Tip';
+            : '💡 Stuck? Peek Coach Tip') + ' <span class="kbd-hint">H</span>';
         };
 
-        document.getElementById('btn-mom-lock').onclick = () => {
+        document.getElementById('btn-coach-lock').onclick = () => {
           SFX.lock();
           clearInterval(cardTimerId);
           session.lockedSec = Math.max(0.2, (performance.now() - session.cardStartMs) / 1000);
@@ -807,45 +946,36 @@
           </div>
 
           <div style="font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:0.07em; color:var(--muted); text-align:center; margin-bottom:8px;">
-            How did Ibrahim do? (Timer Stopped)
+            How did they do? (Timer Stopped)
           </div>
           <div class="grade-grid">
             <button id="grade-missed" class="ink-btn grade-btn" style="background:var(--missed);">
               <span style="font-size:18px;">❌</span>
-              <span>Missed</span>
+              <span>Missed <span class="kbd-hint">1</span></span>
             </button>
             <button id="grade-slow" class="ink-btn grade-btn ${!isFastTime ? 'suggested' : ''}" style="background:var(--slow);">
               ${!isFastTime ? '<span class="suggest-pill">Suggested</span>' : ''}
               <span style="font-size:18px;">🐢</span>
-              <span>Slow</span>
+              <span>Slow <span class="kbd-hint">2</span></span>
             </button>
             <button id="grade-fast" class="ink-btn grade-btn ${isFastTime ? 'suggested' : ''}" style="background:var(--fast);">
               ${isFastTime ? '<span class="suggest-pill">Suggested</span>' : ''}
               <span style="font-size:18px;">✅</span>
-              <span>Fast!</span>
+              <span>Fast! <span class="kbd-hint">3</span></span>
             </button>
           </div>
         `;
         stage.appendChild(wrap);
 
-        document.getElementById('grade-missed').onclick = () => {
-          recordCardResult('missed', session.lockedSec);
-          prepareNextCard();
-        };
-        document.getElementById('grade-slow').onclick = () => {
-          recordCardResult('slow', session.lockedSec);
-          prepareNextCard();
-        };
-        document.getElementById('grade-fast').onclick = () => {
-          recordCardResult('fast', session.lockedSec);
-          prepareNextCard();
-        };
+        document.getElementById('grade-missed').onclick = () => { recordCardResult('missed', session.lockedSec); prepareNextCard(); };
+        document.getElementById('grade-slow').onclick = () => { recordCardResult('slow', session.lockedSec); prepareNextCard(); };
+        document.getElementById('grade-fast').onclick = () => { recordCardResult('fast', session.lockedSec); prepareNextCard(); };
         return;
       }
     }
 
     // ------------------------------------------------------------------------
-    // SOLO MODE: SMART HYBRID (Auto-Advance Keypad + Tap-to-Flip)
+    // SOLO MODE: SMART HYBRID (Auto-Advance Keyboard/Keypad + Tap-to-Flip)
     // ------------------------------------------------------------------------
     if (session.mode === 'solo') {
       if (session.phase === 'keypad') {
@@ -889,7 +1019,7 @@
             ${['1','2','3','4','5','6','7','8','9'].map(n =>
               `<button class="key-btn" data-key="${n}">${n}</button>`
             ).join('')}
-            <button class="key-btn" data-key="${allowNeg ? '-' : '.'}" style="background:var(--paper); font-size:18px;">
+            <button class="key-btn" data-key="${allowNeg ? '-' : (allowDot ? '.' : 'C')}" style="background:var(--paper); font-size:18px;">
               ${allowNeg ? '±' : (allowDot ? '.' : 'C')}
             </button>
             <button class="key-btn" data-key="0">0</button>
@@ -941,7 +1071,7 @@
               <div class="question-main" style="margin-top:14px;">${escapeHtml(card.prompt)}</div>
             </div>
             <div style="width:100%; text-align:center; padding:12px; border-radius:14px; background:var(--paper); border:2px dashed var(--ink); font-size:13px; font-weight:800;">
-              👆 Tap Anywhere on Card to Flip & Lock Time
+              👆 Tap Card to Flip &amp; Lock Time <span class="kbd-hint">Space</span>
             </div>
           </button>
         `;
@@ -982,13 +1112,13 @@
 
           <div class="grade-grid">
             <button id="solo-g-missed" class="ink-btn grade-btn" style="background:var(--missed);">
-              <span style="font-size:18px;">❌</span><span>Missed</span>
+              <span style="font-size:18px;">❌</span><span>Missed <span class="kbd-hint">1</span></span>
             </button>
             <button id="solo-g-slow" class="ink-btn grade-btn ${!isFastTime ? 'suggested' : ''}" style="background:var(--slow);">
-              <span style="font-size:18px;">🐢</span><span>Slow</span>
+              <span style="font-size:18px;">🐢</span><span>Slow <span class="kbd-hint">2</span></span>
             </button>
             <button id="solo-g-fast" class="ink-btn grade-btn ${isFastTime ? 'suggested' : ''}" style="background:var(--fast);">
-              <span style="font-size:18px;">✅</span><span>Fast!</span>
+              <span style="font-size:18px;">✅</span><span>Fast! <span class="kbd-hint">3</span></span>
             </button>
           </div>
         `;
@@ -1023,7 +1153,6 @@
     const txtEl = document.getElementById('solo-typed-text');
     if (txtEl) txtEl.textContent = session.typedVal || '_';
 
-    // Check instant auto-advance match (supports both 1-decimal & 2-decimal equivalents!)
     const validTargets = [target].concat(session.currentCard.altNumAnswers || []);
     if (validTargets.includes(session.typedVal)) {
       session.keypadSolving = true;
@@ -1037,13 +1166,15 @@
       recordCardResult(grade, sec);
       setTimeout(() => {
         prepareNextCard();
-      }, 330);
+      }, 310);
     } else {
       SFX.tap();
     }
   }
 
-  // Physical keyboard support for MacBook / laptop studying & speed drills
+  // ==========================================================================
+  // FULL LAPTOP KEYBOARD CONTROLLER
+  // ==========================================================================
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') {
@@ -1060,6 +1191,12 @@
 
     // 1. Active Quiz Session Shortcuts
     if (session) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (session.history.length > 0) finishRound(true);
+        else showHome();
+        return;
+      }
       if (session.mode === 'solo' && session.phase === 'keypad') {
         if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleSoloKey(e.key); }
         else if (e.key === '.') { e.preventDefault(); handleSoloKey('.'); }
@@ -1071,14 +1208,14 @@
       } else if (session.mode === 'solo' && session.phase === 'flip_front' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         document.getElementById('btn-flip-card')?.click();
-      } else if (session.mode === 'mom' && session.phase === 'breather') {
-        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-mom-draw')?.click(); }
+      } else if (session.mode === 'coach' && session.phase === 'breather') {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-coach-draw')?.click(); }
         else if ((e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U') && session.lastUndo) {
           e.preventDefault();
-          undoLastMomGrade();
+          undoLastCoachGrade();
         }
-      } else if (session.mode === 'mom' && session.phase === 'live') {
-        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-mom-lock')?.click(); }
+      } else if (session.mode === 'coach' && session.phase === 'live') {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-coach-lock')?.click(); }
         else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); document.getElementById('btn-peek-tip')?.click(); }
       } else if (session.phase === 'flip_back' || session.phase === 'locked') {
         const map = session.phase === 'locked'
@@ -1095,27 +1232,22 @@
       return;
     }
 
-    // 2. Study & Cram Mini-Table Keyboard Shortcuts (Desktop Split-View or Mobile Study Screen)
+    // 2. Study & Cram Mini-Table Keyboard Shortcuts
     const onStudyScreen = !document.getElementById('screen-study').classList.contains('hidden');
     const onDesktopStudyHub = !document.getElementById('screen-home').classList.contains('hidden')
       && state.homeTab === 'study' && isDesktopWide();
 
     if ((onStudyScreen || onDesktopStudyHub) && activeStudyPackId) {
       if (e.key === 'c' || e.key === 'C') {
-        e.preventDefault();
-        toggleStudyCover();
+        e.preventDefault(); toggleStudyCover();
       } else if (e.key === 's' || e.key === 'S') {
-        e.preventDefault();
-        shuffleStudyRows();
+        e.preventDefault(); shuffleStudyRows();
       } else if (e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        toggleMarkActivePack();
+        e.preventDefault(); toggleMarkActivePack();
       } else if (e.key === 'ArrowDown' || e.key === 'j') {
-        e.preventDefault();
-        moveStudyFocus(1);
+        e.preventDefault(); moveStudyFocus(1);
       } else if (e.key === 'ArrowUp' || e.key === 'k') {
-        e.preventDefault();
-        moveStudyFocus(-1);
+        e.preventDefault(); moveStudyFocus(-1);
       } else if (e.key === ' ' && studyCovered) {
         e.preventDefault();
         const idx = studyFocusIdx >= 0 ? studyFocusIdx : 0;
@@ -1130,32 +1262,76 @@
           startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'solo' });
         }
       } else if (e.key === 'Escape' && onStudyScreen) {
-        e.preventDefault();
-        showHome();
+        e.preventDefault(); showHome();
       }
     }
   });
 
   // ==========================================================================
-  // END-OF-ROUND SUMMARY SCREEN
+  // END-OF-ROUND SUMMARY SCREEN (WITH SEQUENTIAL NEXT-TABLE BUTTON)
   // ==========================================================================
   function renderSummaryScreen() {
     const total = session.history.length;
     const fastCount = session.history.filter(h => h.grade === 'fast').length;
+    const solvedCount = session.history.filter(h => h.grade !== 'missed').length;
     const avgSec = total > 0
       ? (session.history.reduce((s, h) => s + h.sec, 0) / total).toFixed(1)
       : '0.0';
 
     const cramPack = session.cramPackId ? packById[session.cramPackId] : null;
-    document.getElementById('sum-headline').textContent =
-      cramPack ? `✅ "${cramPack.title}" Learned!` :
-      fastCount === total ? 'Flawless Speed Round! 🔥' :
-      fastCount >= total * 0.75 ? 'Sharp Reflexes! ⚡' :
-      'Great Reps — Locks Getting Stronger! 💪';
+    const nextPack = session.cramPackId ? getNextUnlearnedPack(session.cramPackId) : null;
 
-    document.getElementById('sum-fast').textContent = `${fastCount}/${total}`;
+    const emojiEl = document.getElementById('sum-emoji');
+    const headEl = document.getElementById('sum-headline');
+    const subEl = document.getElementById('sum-subline');
+    const fastValEl = document.getElementById('sum-fast');
+    const fastLblEl = document.getElementById('sum-fast-lbl');
+
+    if (session.format === 'survival') {
+      emojiEl.textContent = session.newSurvivalRecord ? '🏆' : '❤️';
+      headEl.textContent = session.newSurvivalRecord
+        ? `New Survival Record: ${solvedCount}!`
+        : session.endedEarly
+          ? `Survival Run Finished (${solvedCount} Solved)`
+          : `Survival Over — ${solvedCount} Solved!`;
+      const heartsLeft = '❤️'.repeat(session.lives) + '🖤'.repeat(session.maxLives - session.lives);
+      subEl.textContent = `${heartsLeft}  ·  All-time Best: ${state.bestSurvival}`;
+      fastValEl.textContent = `${solvedCount}`;
+      fastLblEl.textContent = 'Total Solved';
+    } else if (cramPack && !session.endedEarly) {
+      emojiEl.textContent = '🎓';
+      headEl.textContent = `"${cramPack.title}" Completed!`;
+      subEl.textContent = `Moved to Completed drawer · ${state.learnedPacks.length}/${window.STUDY_PACKS.length} tables done`;
+      fastValEl.textContent = `${fastCount}/${total}`;
+      fastLblEl.textContent = 'Fast (<4s)';
+    } else {
+      emojiEl.textContent = fastCount === total ? '🔥' : '🎉';
+      headEl.textContent =
+        fastCount === total ? 'Flawless Speed Round!' :
+        fastCount >= total * 0.75 ? 'Sharp Reflexes!' :
+        'Solid Reps — Speed Is Building!';
+      subEl.textContent = session.endedEarly ? `Ended early after ${total} cards` : '';
+      fastValEl.textContent = `${fastCount}/${total}`;
+      fastLblEl.textContent = 'Fast (<4s)';
+    }
+
     document.getElementById('sum-avg').textContent = `${avgSec}s`;
     document.getElementById('sum-streak').textContent = `🔥 ${session.roundBestStreak}`;
+
+    // Sequential Next Table CTA after cramming a Learn table!
+    const nextBtn = document.getElementById('btn-sum-next-table');
+    if (cramPack && !session.endedEarly && nextPack) {
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = `Next Table: ${nextPack.emoji} ${nextPack.title} →`;
+      nextBtn.onclick = () => {
+        SFX.tap();
+        state.homeTab = 'study';
+        saveState();
+        openStudyPack(nextPack.id);
+      };
+    } else {
+      nextBtn.classList.add('hidden');
+    }
 
     const leaks = session.history.filter(h => h.grade !== 'fast');
     const reviewWrap = document.getElementById('sum-review-section');
@@ -1179,7 +1355,7 @@
             uniqueCards.push(l.card);
           }
         });
-        startRound({ customCards: uniqueCards });
+        startRound({ customCards: uniqueCards, overrideMode: session.mode });
       };
 
       leaks.forEach(item => {
@@ -1208,7 +1384,7 @@
   }
 
   // ==========================================================================
-  // WHATSAPP & QR CODE PROGRESS SYNC (#s=... compact binary + #sync=... legacy)
+  // DEVICE & PARTNER PROGRESS SYNC (OFFLINE QR CODE + SHARE LINK)
   // ==========================================================================
   function encodeProgressSyncUrl() {
     const packs = window.STUDY_PACKS || [];
@@ -1217,7 +1393,6 @@
       if (state.learnedPacks.includes(p.id)) packMask |= (1 << idx);
     });
 
-    // Pack 280 fixed cards at 2 bits per card (0=new, 1=weak, 2=learning, 3=mastered)
     const cards = window.FIXED_CARDS;
     const byteLen = Math.ceil(cards.length / 4);
     const bytes = new Uint8Array(byteLen);
@@ -1227,8 +1402,7 @@
       const code = st === 'weak' ? 1 : st === 'learning' ? 2 : st === 'mastered' ? 3 : 0;
       if (code !== 0) {
         const bIdx = i >>> 2;
-        const shift = (i & 3) * 2;
-        bytes[bIdx] |= (code << shift);
+        bytes[bIdx] |= (code << ((i & 3) * 2));
         lastNonZero = bIdx;
       }
     }
@@ -1237,7 +1411,7 @@
     for (let i = 0; i < trimmed.length; i++) bin += String.fromCharCode(trimmed[i]);
     const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const base = window.location.href.split('#')[0];
-    return `${base}#s=${packMask.toString(36)}.${(state.bestStreak || 0).toString(36)}.${b64}`;
+    return `${base}#s=${packMask.toString(36)}.${(state.bestStreak || 0).toString(36)}.${b64}.${(state.bestSurvival || 0).toString(36)}`;
   }
 
   function parseIncomingSyncHash(hash) {
@@ -1247,6 +1421,7 @@
       const packMask = parseInt(parts[0], 36) || 0;
       const best = parseInt(parts[1], 36) || 0;
       let b64 = (parts[2] || '').replace(/-/g, '+').replace(/_/g, '/');
+      const bestSurv = parts[3] ? (parseInt(parts[3], 36) || 0) : 0;
       while (b64.length % 4) b64 += '=';
       const bin = b64 ? atob(b64) : '';
       const w = [], l = [], m = [], lp = [];
@@ -1262,7 +1437,7 @@
         else if (code === 2) l.push(cards[i].id);
         else if (code === 3) m.push(cards[i].id);
       }
-      return { w, l, m, lp, b: best };
+      return { w, l, m, lp, b: best, bs: bestSurv };
     }
     if (hash.startsWith('#sync=')) {
       let b64 = hash.slice(6).replace(/-/g, '+').replace(/_/g, '/');
@@ -1285,8 +1460,8 @@
       const modal = document.getElementById('modal-sync');
       document.getElementById('sync-modal-body').innerHTML = `
         <div style="font-size:15px; font-weight:800; line-height:1.45; margin-bottom:14px;">
-          Found shared progress with <strong>${lpCount} learned tables</strong>, <strong>${wCount} weak-spot cards</strong>, and <strong>${mCount} mastered cards</strong>.
-          Load this onto this device so you practice the exact right cards?
+          Found shared progress with <strong>${lpCount} completed tables</strong>, <strong>${wCount} weak-spot cards</strong>, and <strong>${mCount} mastered cards</strong>.
+          Load this onto this device?
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <button id="btn-sync-cancel" class="ink-btn" style="padding:12px; background:var(--white);">Cancel</button>
@@ -1304,11 +1479,11 @@
         (payload.l || []).forEach(id => { state.cards[id] = { status: 'learning', fastStreak: 1, bestSec: null }; });
         (payload.w || []).forEach(id => { state.cards[id] = { status: 'weak', fastStreak: 0, bestSec: null }; });
         if (Array.isArray(payload.lp) && payload.lp.length > 0) {
-          const merged = new Set([...state.learnedPacks, ...payload.lp]);
-          state.learnedPacks = Array.from(merged);
-          state.quizLearnedOnly = true;
+          state.learnedPacks = Array.from(new Set([...state.learnedPacks, ...payload.lp]));
+          state.cardPool = 'learned';
         }
         if (payload.b && payload.b > state.bestStreak) state.bestStreak = payload.b;
+        if (payload.bs && payload.bs > state.bestSurvival) state.bestSurvival = payload.bs;
         saveState();
         history.replaceState(null, '', window.location.pathname + window.location.search);
         modal.classList.add('hidden');
@@ -1331,7 +1506,7 @@
     const modal = document.getElementById('modal-sync');
     document.getElementById('sync-modal-body').innerHTML = `
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div style="font-size:18px; font-weight:900;">📲 Sync Devices & Mom</div>
+        <div style="font-size:18px; font-weight:900;">📲 Sync Devices &amp; Stats</div>
         <button id="btn-close-modal" class="icon-btn" style="width:32px; height:32px;">✕</button>
       </div>
 
@@ -1341,31 +1516,31 @@
           <div class="stat-lbl">Mastered</div>
         </div>
         <div class="stat-tile" style="background:var(--c-traps-soft);">
-          <div class="stat-num mono">${weak}</div>
-          <div class="stat-lbl">Weak Spots</div>
+          <div class="stat-num mono">❤️ ${state.bestSurvival || 0}</div>
+          <div class="stat-lbl">Best Survival</div>
         </div>
         <div class="stat-tile" style="background:var(--c-arithmetic-soft);">
-          <div class="stat-num mono">✅ ${state.learnedPacks.length}</div>
+          <div class="stat-num mono">✅ ${state.learnedPacks.length}/${window.STUDY_PACKS.length}</div>
           <div class="stat-lbl">Tables Done</div>
         </div>
       </div>
 
       <div class="ink-box-sm" style="padding:13px; background:var(--white); margin-bottom:12px;">
-        <div style="font-size:13px; font-weight:900; margin-bottom:4px;">Carry Progress Across Laptop ↔ iPhone ↔ Mom</div>
+        <div style="font-size:13px; font-weight:900; margin-bottom:4px;">Carry Progress Across Laptop, Phone &amp; Coach</div>
         <div style="font-size:12px; font-weight:700; color:var(--muted); line-height:1.4; margin-bottom:10px;">
-          Point an iPhone camera at this QR code (or share the link on WhatsApp) to load your learned tables & weak spots in 2 seconds!
+          Scan this QR code with a phone camera (or send the link) to load your completed tables and ${weak} weak-spot cards in 2 seconds — zero accounts needed.
         </div>
         ${canQr ? `
           <div class="qr-wrap">
             <canvas id="sync-qr-canvas" class="qr-canvas"></canvas>
-            <span style="font-size:10.5px; font-weight:800; color:var(--muted); margin-top:6px;">📷 Scan with iPhone Camera</span>
+            <span style="font-size:10.5px; font-weight:800; color:var(--muted); margin-top:6px;">📷 Scan with Phone Camera</span>
           </div>
         ` : ''}
         <button id="btn-share-whatsapp" class="ink-btn" style="width:100%; padding:12px; background:var(--c-fdp); font-size:13.5px;">
           📤 Share / Copy Progress Link
         </button>
         <div id="share-toast" class="hidden" style="margin-top:8px; font-size:12px; font-weight:800; color:#065F46; text-align:center;">
-          ✅ Link copied! Paste it in WhatsApp or Safari.
+          ✅ Link copied! Paste it in Messages, WhatsApp, or Safari.
         </div>
       </div>
 
@@ -1387,25 +1562,24 @@
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'GMAT SNAP — Ibrahim\'s Progress Link',
-            text: 'Tap this link to quiz me on my latest GMAT SNAP cards!',
+            title: 'GMAT SNAP — Sync Progress Link',
+            text: 'Open this link to load my latest GMAT SNAP tables & weak spots!',
             url: syncUrl
           });
           return;
         } catch (err) {}
       }
-      try {
-        await navigator.clipboard.writeText(syncUrl);
-      } catch (e) {}
+      try { await navigator.clipboard.writeText(syncUrl); } catch (e) {}
       document.getElementById('share-toast').classList.remove('hidden');
     };
 
     document.getElementById('btn-reset-data').onclick = () => {
-      if (confirm('Reset all mastered, weak cards, and learned tables on this phone?')) {
+      if (confirm('Reset all mastered cards, weak spots, survival record, and completed tables on this device?')) {
         state.cards = {};
         state.learnedPacks = [];
-        state.quizLearnedOnly = false;
+        state.cardPool = 'all';
         state.bestStreak = 0;
+        state.bestSurvival = 0;
         state.totalAnswered = 0;
         saveState();
         modal.classList.add('hidden');
@@ -1443,7 +1617,7 @@
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
           <div>
             <div style="font-size:18px; font-weight:900;">📖 Quick Cheat Sheet</div>
-            <div style="font-size:11.5px; font-weight:700; color:var(--muted);">${items.length} cards shown · review before quizzing</div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--muted);">${items.length} cards shown · browse or search any shortcut</div>
           </div>
           <button id="btn-close-cheat" class="icon-btn" style="width:32px; height:32px;">✕</button>
         </div>
@@ -1453,7 +1627,7 @@
         <div class="cheat-filters">
           <button class="filter-pill ${activeFilter === 'all' ? 'active' : ''}" data-f="all">All (${window.FIXED_CARDS.length})</button>
           <button class="filter-pill ${activeFilter === 'weak' ? 'active' : ''}" data-f="weak" style="background:var(--c-traps-soft);">🔴 Weak (${weakCount})</button>
-          ${window.GMAT_DECKS.filter(d => d.id !== 'arithmetic').map(d => `
+          ${window.GMAT_DECKS.map(d => `
             <button class="filter-pill ${activeFilter === d.id ? 'active' : ''}" data-f="${d.id}" style="background:${d.soft};">${d.emoji} ${escapeHtml(d.name)}</button>
           `).join('')}
         </div>
@@ -1531,10 +1705,7 @@
   }
 
   // ==========================================================================
-  // WIRE STATIC EVENT LISTENERS
-  // ==========================================================================
-  // ==========================================================================
-  // STUDY & CRAM MINI-TABLES (RESPONSIVE PHONE SCREEN + LAPTOP SPLIT-VIEW)
+  // LEARN TAB: SHRINKING QUEUE + COMPLETED DRAWER + SPLIT-VIEW
   // ==========================================================================
   let activeStudyPackId = null;
   let activeStudyRows = [];
@@ -1557,10 +1728,48 @@
     return true;
   }
 
+  function buildPackButton(p, onDesktop) {
+    const deck = deckMap[p.deck] || window.GMAT_DECKS[0];
+    const isLearned = state.learnedPacks.includes(p.id);
+    const isSelected = onDesktop && activeStudyPackId === p.id;
+    const cards = (p.cardIds || []).map(id => cardById[id]).filter(Boolean);
+    const masteredInPack = cards.filter(c => state.cards[c.id]?.status === 'mastered').length;
+
+    const btn = document.createElement('button');
+    btn.className = 'pack-row-btn' + (isSelected ? ' selected-pack' : '');
+    btn.style.background = isSelected ? deck.color : (isLearned ? deck.soft : '#FFFFFF');
+    btn.innerHTML = `
+      <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+        <span style="width:30px; height:30px; border-radius:9px; border:1.8px solid var(--ink); background:${isSelected ? '#FFFFFF' : deck.color}; display:flex; align-items:center; justify-content:center; font-size:14.5px; flex-shrink:0;">${p.emoji}</span>
+        <div style="min-width:0;">
+          <div style="font-size:13px; font-weight:900; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.title)}</div>
+          <div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${escapeHtml(p.sub)}
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+        ${isLearned
+          ? `<span class="ink-pill" style="background:var(--c-fdp); font-size:10px; padding:2px 7px;">✅</span>`
+          : isSelected
+            ? `<span class="mono" style="font-size:11px; font-weight:900;">▶</span>`
+            : `<span class="mono" style="font-size:10.5px; font-weight:800; color:var(--subtle);">${masteredInPack > 0 ? `${masteredInPack}/` : ''}${cards.length}</span>`
+        }
+      </div>
+    `;
+    btn.onclick = () => openStudyPack(p.id);
+    return btn;
+  }
+
   function renderStudyHub() {
     const packs = window.STUDY_PACKS || [];
-    const learnedCount = packs.filter(p => state.learnedPacks.includes(p.id)).length;
-    document.getElementById('study-progress-pill').textContent = `${learnedCount} / ${packs.length}`;
+    const remainingAll = packs.filter(p => !state.learnedPacks.includes(p.id));
+    const completedAll = packs.filter(p => state.learnedPacks.includes(p.id));
+
+    document.getElementById('study-progress-pill').textContent = `${completedAll.length} / ${packs.length}`;
+    document.getElementById('study-header-title').textContent = remainingAll.length === 0
+      ? '🎓 All 21 Tables Completed!'
+      : `${remainingAll.length} Table${remainingAll.length === 1 ? '' : 's'} Remaining`;
 
     const filterLvl = state.studyLevelFilter || 'all';
     document.querySelectorAll('#study-level-tabs .lvl-tab').forEach(btn => {
@@ -1573,13 +1782,11 @@
       };
     });
 
-    // On laptop widescreen, make sure a default pack is pre-loaded in the right split-pane!
-    const visiblePacks = filterLvl === 'all' ? packs : packs.filter(p => String(p.level) === filterLvl);
-    if (isDesktopWide() && packs.length > 0) {
-      if (!activeStudyPackId || !packById[activeStudyPackId]) {
-        const firstUnlearned = visiblePacks.find(p => !state.learnedPacks.includes(p.id)) || visiblePacks[0] || packs[0];
-        loadPackIntoActiveState(firstUnlearned.id);
-      }
+    const onDesktop = isDesktopWide();
+    // Auto-select first remaining unlearned pack in desktop split view if none active
+    if (onDesktop && packs.length > 0 && (!activeStudyPackId || !packById[activeStudyPackId])) {
+      const target = remainingAll[0] || packs[0];
+      loadPackIntoActiveState(target.id);
     }
 
     const levelMeta = [
@@ -1590,57 +1797,71 @@
 
     const listEl = document.getElementById('study-levels-list');
     listEl.innerHTML = '';
-    const onDesktop = isDesktopWide();
 
+    // 1. Active Unlearned Queue (shrinks automatically as user finishes tables!)
+    let shownActiveCount = 0;
     levelMeta.forEach(lm => {
       if (filterLvl !== 'all' && String(lm.level) !== filterLvl) return;
-      const group = packs.filter(p => p.level === lm.level);
-      const doneInLvl = group.filter(p => state.learnedPacks.includes(p.id)).length;
+      const group = remainingAll.filter(p => p.level === lm.level);
+      if (group.length === 0) return;
+      shownActiveCount += group.length;
+
       const sec = document.createElement('div');
       sec.innerHTML = `
         <div class="section-head" style="margin-bottom:6px;">
           <span class="section-label">${escapeHtml(lm.title)}</span>
-          <span class="mono" style="font-size:10.5px; font-weight:800; color:var(--subtle);">${doneInLvl}/${group.length}</span>
+          <span class="mono" style="font-size:10.5px; font-weight:800; color:var(--subtle);">${group.length} left</span>
         </div>
         <div class="pack-group" style="display:flex; flex-direction:column; gap:7px;"></div>
       `;
       const container = sec.querySelector('.pack-group');
-
-      group.forEach(p => {
-        const deck = deckMap[p.deck] || window.GMAT_DECKS[0];
-        const isLearned = state.learnedPacks.includes(p.id);
-        const isSelected = onDesktop && activeStudyPackId === p.id;
-        const cards = (p.cardIds || []).map(id => cardById[id]).filter(Boolean);
-        const masteredInPack = cards.filter(c => state.cards[c.id]?.status === 'mastered').length;
-
-        const btn = document.createElement('button');
-        btn.className = 'pack-row-btn' + (isSelected ? ' selected-pack' : '');
-        btn.style.background = isSelected ? deck.color : (isLearned ? deck.soft : '#FFFFFF');
-        btn.innerHTML = `
-          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-            <span style="width:30px; height:30px; border-radius:9px; border:1.8px solid var(--ink); background:${isSelected ? '#FFFFFF' : deck.color}; display:flex; align-items:center; justify-content:center; font-size:14.5px; flex-shrink:0;">${p.emoji}</span>
-            <div style="min-width:0;">
-              <div style="font-size:13px; font-weight:900; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.title)}</div>
-              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                ${escapeHtml(p.sub)}
-              </div>
-            </div>
-          </div>
-          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-            ${isLearned
-              ? `<span class="ink-pill" style="background:var(--c-fdp); font-size:10px; padding:2px 7px;">✅</span>`
-              : isSelected
-                ? `<span class="mono" style="font-size:11px; font-weight:900;">▶</span>`
-                : `<span class="mono" style="font-size:10.5px; font-weight:800; color:var(--subtle);">${masteredInPack > 0 ? `${masteredInPack}/` : ''}${cards.length}</span>`
-            }
-          </div>
-        `;
-        btn.onclick = () => openStudyPack(p.id);
-        container.appendChild(btn);
-      });
-
+      group.forEach(p => container.appendChild(buildPackButton(p, onDesktop)));
       listEl.appendChild(sec);
     });
+
+    if (shownActiveCount === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'ink-box-sm';
+      empty.style.cssText = 'padding:16px 14px; text-align:center; background:var(--c-fdp-soft);';
+      empty.innerHTML = `
+        <div style="font-size:26px;">🎓</div>
+        <div style="font-size:14px; font-weight:900; margin-top:4px;">
+          ${remainingAll.length === 0 ? 'All 21 Tables Graduated!' : `Level ${filterLvl} Complete!`}
+        </div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-top:3px;">
+          ${remainingAll.length === 0 ? 'Jump to 🎮 Play for Timed, Live Numbers & 3-Life Survival!' : 'Switch filter or open Completed below to review anytime.'}
+        </div>
+      `;
+      listEl.appendChild(empty);
+    }
+
+    // 2. Collapsible Completed Tables Drawer (keeps completed tables neatly out of the way!)
+    const completedFiltered = filterLvl === 'all'
+      ? completedAll
+      : completedAll.filter(p => String(p.level) === filterLvl);
+
+    if (completedFiltered.length > 0) {
+      const drawerBtn = document.createElement('button');
+      drawerBtn.className = 'completed-drawer-btn';
+      drawerBtn.innerHTML = `
+        <span>✅ Completed Tables (${completedFiltered.length})</span>
+        <span>${state.showCompletedDrawer ? '▴ Hide' : '▾ Review'}</span>
+      `;
+      drawerBtn.onclick = () => {
+        SFX.tap();
+        state.showCompletedDrawer = !state.showCompletedDrawer;
+        saveState();
+        renderStudyHub();
+      };
+      listEl.appendChild(drawerBtn);
+
+      if (state.showCompletedDrawer) {
+        const doneBox = document.createElement('div');
+        doneBox.style.cssText = 'display:flex; flex-direction:column; gap:7px; margin-top:4px;';
+        completedFiltered.forEach(p => doneBox.appendChild(buildPackButton(p, onDesktop)));
+        listEl.appendChild(doneBox);
+      }
+    }
 
     if (onDesktop) {
       renderDesktopStudyPane();
@@ -1651,7 +1872,9 @@
     if (!loadPackIntoActiveState(packId)) return;
     SFX.tap();
     if (isDesktopWide()) {
-      renderStudyHub();
+      state.homeTab = 'study';
+      renderHomeScreen();
+      showScreen('screen-home');
     } else {
       renderStudyPackScreen();
       showScreen('screen-study');
@@ -1691,7 +1914,7 @@
     pill.style.background = deck.color;
 
     const markBtn = document.getElementById('btn-study-mark');
-    markBtn.textContent = isLearned ? '✅ Learned' : '○ Mark Learned';
+    markBtn.textContent = isLearned ? '✅ Completed' : '○ Mark Done';
     markBtn.style.background = isLearned ? '#6EE7B7' : '#FFFFFF';
 
     const coverBtn = document.getElementById('btn-study-cover');
@@ -1739,7 +1962,7 @@
             🔀 Shuffle <span class="kbd-hint">S</span>
           </button>
           <button id="dt-study-mark" class="ink-btn-sm" style="padding:8px 13px; background:${isLearned ? '#6EE7B7' : 'var(--white)'}; font-size:12.5px;">
-            ${isLearned ? '✅ Learned' : '○ Mark Learned'} <span class="kbd-hint">M</span>
+            ${isLearned ? '✅ Completed' : '○ Mark Done'} <span class="kbd-hint">M</span>
           </button>
         </div>
       </div>
@@ -1753,8 +1976,8 @@
           ⌨️ <strong>C</strong> Cover · <strong>S</strong> Shuffle · <strong>↑/↓ + Space</strong> Peek · <strong>Enter</strong> Cram
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
-          <button id="dt-cram-mom" class="ink-btn-sm" style="padding:10px 15px; background:var(--paper); font-size:12.5px;">
-            👩‍👦 Mom Cram
+          <button id="dt-cram-coach" class="ink-btn-sm" style="padding:10px 15px; background:var(--paper); font-size:12.5px;">
+            👥 Coach Cram
           </button>
           <button id="dt-cram-solo" class="ink-btn" style="padding:11px 20px; background:var(--ink); color:var(--paper); font-size:13.5px; text-transform:uppercase;">
             ⚡ Cram This Table <span class="kbd-hint">Enter</span>
@@ -1778,8 +2001,8 @@
     document.getElementById('dt-cram-solo').onclick = () => {
       startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'solo' });
     };
-    document.getElementById('dt-cram-mom').onclick = () => {
-      startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'mom' });
+    document.getElementById('dt-cram-coach').onclick = () => {
+      startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'coach' });
     };
   }
 
@@ -1809,12 +2032,18 @@
 
   function toggleMarkActivePack() {
     if (!activeStudyPackId) return;
-    if (state.learnedPacks.includes(activeStudyPackId)) {
-      SFX.tap();
-      state.learnedPacks = state.learnedPacks.filter(id => id !== activeStudyPackId);
-    } else {
+    const justCompleted = !state.learnedPacks.includes(activeStudyPackId);
+    if (justCompleted) {
       SFX.fast();
       state.learnedPacks.push(activeStudyPackId);
+      // Smoothly advance desktop view to the exact next sequential unlearned table!
+      const next = getNextUnlearnedPack(activeStudyPackId);
+      if (next && isDesktopWide()) {
+        loadPackIntoActiveState(next.id);
+      }
+    } else {
+      SFX.tap();
+      state.learnedPacks = state.learnedPacks.filter(id => id !== activeStudyPackId);
     }
     saveState();
     refreshActiveStudyViews();
@@ -1852,23 +2081,59 @@
   document.getElementById('nav-tab-study').onclick = () => {
     SFX.tap(); state.homeTab = 'study'; saveState(); renderHomeScreen();
   };
-  document.getElementById('btn-learned-toggle').onclick = () => {
+
+  document.getElementById('tab-mode-solo').onclick = () => {
+    SFX.tap(); state.mode = 'solo'; saveState(); renderHomeScreen();
+  };
+  document.getElementById('tab-mode-coach').onclick = () => {
+    SFX.tap(); state.mode = 'coach'; saveState(); renderHomeScreen();
+  };
+  document.getElementById('btn-solo-style-toggle').onclick = () => {
     SFX.tap();
-    if (state.learnedPacks.length === 0) {
-      state.homeTab = 'study';
-      saveState();
-      renderHomeScreen();
-      return;
-    }
-    state.quizLearnedOnly = !state.quizLearnedOnly;
+    state.soloStyle = state.soloStyle === 'hybrid' ? 'flip' : 'hybrid';
+    saveState();
+    renderHomeScreen();
+  };
+
+  ['cards', 'timed', 'survival'].forEach(f => {
+    document.getElementById('fmt-' + f).onclick = () => {
+      SFX.tap(); state.format = f; saveState(); renderHomeScreen();
+    };
+  });
+
+  document.getElementById('cards-slider').oninput = (e) => {
+    state.cardCount = parseInt(e.target.value, 10) || 15;
+    document.getElementById('cards-slider-val').textContent = `${state.cardCount} Cards`;
+    const modeWord = state.mode === 'coach' ? '2-Player' : 'Solo';
+    document.getElementById('btn-start-round').textContent = `Start ${state.cardCount}-Card ${modeWord} →`;
+    saveState();
+  };
+
+  document.getElementById('timed-slider').oninput = (e) => {
+    state.timeMinutes = parseInt(e.target.value, 10) || 2;
+    document.getElementById('timed-slider-val').textContent = `${state.timeMinutes} Min`;
+    const modeWord = state.mode === 'coach' ? '2-Player' : 'Solo';
+    document.getElementById('btn-start-round').textContent = `Start ${state.timeMinutes}-Min Timed (${modeWord}) →`;
+    saveState();
+  };
+
+  ['all', 'learned', 'live', 'weak'].forEach(p => {
+    document.getElementById('pool-' + p).onclick = () => {
+      SFX.tap(); state.cardPool = p; saveState(); renderHomeScreen();
+    };
+  });
+
+  document.getElementById('btn-select-all').onclick = () => {
+    SFX.tap();
+    state.selectedDecks = state.selectedDecks.length === window.GMAT_DECKS.length
+      ? ['arithmetic']
+      : window.GMAT_DECKS.map(d => d.id);
     saveState();
     renderHomeScreen();
   };
 
   document.getElementById('btn-study-back').onclick = () => {
-    SFX.tap();
-    state.homeTab = 'study';
-    showHome();
+    SFX.tap(); state.homeTab = 'study'; showHome();
   };
   document.getElementById('btn-study-mark').onclick = toggleMarkActivePack;
   document.getElementById('btn-study-cover').onclick = toggleStudyCover;
@@ -1877,47 +2142,9 @@
     if (!activeStudyPackId || activeStudyRows.length === 0) return;
     startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'solo' });
   };
-  document.getElementById('btn-cram-mom').onclick = () => {
+  document.getElementById('btn-cram-coach').onclick = () => {
     if (!activeStudyPackId || activeStudyRows.length === 0) return;
-    startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'mom' });
-  };
-
-  document.getElementById('tab-mode-mom').onclick = () => {
-    SFX.tap(); state.mode = 'mom'; saveState(); renderHomeScreen();
-  };
-  document.getElementById('tab-mode-solo').onclick = () => {
-    SFX.tap(); state.mode = 'solo'; saveState(); renderHomeScreen();
-  };
-  document.getElementById('chip-hybrid').onclick = () => {
-    SFX.tap(); state.soloStyle = 'hybrid'; saveState(); renderHomeScreen();
-  };
-  document.getElementById('chip-flip').onclick = () => {
-    SFX.tap(); state.soloStyle = 'flip'; saveState(); renderHomeScreen();
-  };
-
-  document.getElementById('btn-select-all').onclick = () => {
-    SFX.tap();
-    if (state.selectedDecks.length === window.GMAT_DECKS.length) {
-      state.selectedDecks = ['arithmetic'];
-    } else {
-      state.selectedDecks = window.GMAT_DECKS.map(d => d.id);
-    }
-    saveState();
-    renderHomeScreen();
-  };
-
-  ['10', '15', '25', 'sprint'].forEach(rt => {
-    document.getElementById('rt-' + rt).onclick = () => {
-      SFX.tap();
-      state.roundType = rt;
-      saveState();
-      renderHomeScreen();
-    };
-  });
-
-  document.getElementById('btn-weak-drill').onclick = () => {
-    const weak = getWeakCardPool();
-    if (weak.length > 0) startRound({ customCards: weak });
+    startRound({ customCards: activeStudyRows, cramPackId: activeStudyPackId, overrideMode: 'coach' });
   };
 
   document.getElementById('btn-start-round').onclick = () => startRound();
@@ -1930,16 +2157,32 @@
   };
   document.getElementById('btn-cheat-open').onclick = openCheatSheetModal;
   document.getElementById('btn-share-open').onclick = openStatsAndShareModal;
+
+  // Finish button: ends ANY round (including 3-Life Survival!) cleanly with full stats if >= 1 card answered
   document.getElementById('btn-play-exit').onclick = () => {
     SFX.tap();
-    if (session && session.history.length >= 3) {
-      finishRound();
+    if (session && session.history.length >= 1) {
+      finishRound(true);
     } else {
       showHome();
     }
   };
-  document.getElementById('btn-sum-again').onclick = () => startRound();
+
+  document.getElementById('btn-sum-again').onclick = () => {
+    if (lastSessionConfig && lastSessionConfig.cramPackId) {
+      startRound(lastSessionConfig);
+    } else {
+      startRound();
+    }
+  };
   document.getElementById('btn-sum-home').onclick = () => { SFX.tap(); showHome(); };
+
+  // Close modal when clicking outside the card on the backdrop
+  document.getElementById('modal-sync').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-sync') {
+      document.getElementById('modal-sync').classList.add('hidden');
+    }
+  });
 
   // Boot
   renderHomeScreen();
