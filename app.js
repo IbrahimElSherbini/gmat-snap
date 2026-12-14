@@ -574,7 +574,7 @@
   // SCREEN NAVIGATION & HOME RENDERING
   // ==========================================================================
   function showScreen(id) {
-    ['screen-home', 'screen-study', 'screen-play', 'screen-summary', 'screen-basics-play'].forEach(s => {
+    ['screen-home', 'screen-study', 'screen-play', 'screen-summary', 'screen-basics-play', 'screen-cheatsheet'].forEach(s => {
       document.getElementById(s)?.classList.toggle('hidden', s !== id);
     });
   }
@@ -587,10 +587,27 @@
   }
 
   window.GMAT_APP = {
+    showHome,
     showBasicsHome: () => {
       state.homeTab = 'basics';
       saveState();
       showHome();
+    },
+    openBasicsTopic: (topicId) => {
+      state.homeTab = 'basics';
+      saveState();
+      showHome();
+      if (window.GMAT_BASICS && window.GMAT_BASICS.selectTopic) {
+        window.GMAT_BASICS.selectTopic(topicId);
+      }
+    },
+    openLearnTab: () => {
+      state.homeTab = 'study';
+      saveState();
+      showHome();
+    },
+    startCustomGmatRound: (cards) => {
+      startRound({ customCards: cards });
     }
   };
 
@@ -2177,7 +2194,11 @@
     state.muted = !state.muted; saveState();
     document.getElementById('btn-play-mute').textContent = state.muted ? '🔇' : '🔊';
   };
-  document.getElementById('btn-cheat-open').onclick = openCheatSheetModal;
+  document.getElementById('btn-cheat-open').onclick = () => {
+    SFX.tap();
+    if (window.GMAT_CHEATSHEET) window.GMAT_CHEATSHEET.open();
+    else openCheatSheetModal();
+  };
   document.getElementById('btn-share-open').onclick = openStatsAndShareModal;
 
   // Finish button: ends ANY round (including 3-Life Survival!) cleanly with full stats if >= 1 card answered
@@ -2208,6 +2229,7 @@
 
   // Boot
   if (window.GMAT_BASICS) window.GMAT_BASICS.initListeners();
+  if (window.GMAT_CHEATSHEET) window.GMAT_CHEATSHEET.initListeners();
   renderHomeScreen();
   checkIncomingSyncHash();
 })();

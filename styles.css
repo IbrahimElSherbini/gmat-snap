@@ -1913,6 +1913,339 @@ button {
   }
 }
 
+/* ==========================================================================
+   FULL-SCREEN STUDY CHEAT SHEET (TIMES GRID, SQUARES, CUBES, FDP, PRIMES)
+   ========================================================================== */
+.cs-shell {
+  max-width: 1200px;
+}
+
+.cs-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  border-radius: 20px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.cs-nav-tabs {
+  margin: 0;
+  box-shadow: none;
+  border-width: 2px;
+  background: var(--paper);
+  padding: 4px;
+  min-width: 260px;
+}
+
+.cs-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.cs-chart-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cs-chart-pill {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-size: 12.5px;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 70ms ease;
+}
+
+.cs-chart-pill:active {
+  transform: translate(1px, 1px);
+}
+
+.cs-poster-card {
+  padding: 16px 18px;
+}
+
+.cs-times-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cs-grid-scroll {
+  overflow-x: auto;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.times-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 14px;
+}
+
+.times-table th,
+.times-table td {
+  border: 1px solid rgba(24, 24, 27, 0.18);
+  padding: 8px 6px;
+  min-width: 44px;
+  transition: background-color 70ms ease;
+}
+
+.tt-corner {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 900;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+}
+
+.tt-col-h,
+.tt-row-h {
+  background: var(--paper);
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.tt-row-h {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  border-right: 2px solid var(--ink) !important;
+}
+
+.times-table thead th {
+  border-bottom: 2px solid var(--ink) !important;
+}
+
+.tt-cell {
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tt-sq {
+  background: #E0F2FE;
+  font-weight: 900;
+}
+
+.tt-hi {
+  background: #FEF9C3 !important;
+}
+
+.tt-head-hi {
+  background: #FDE047 !important;
+  color: var(--ink) !important;
+}
+
+.tt-active {
+  background: #6EE7B7 !important;
+  color: #065F46 !important;
+  font-weight: 900;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* Blur Answers Mode (Hover or Tap any cell/row to peek!) */
+.cs-blurred .cs-ans {
+  filter: blur(6px);
+  transition: filter 120ms ease;
+}
+
+.cs-blurred .tt-cell:hover .cs-ans,
+.cs-blurred .tt-cell.pinned-peek .cs-ans,
+.cs-blurred .cs-kv-row:hover .cs-ans,
+.cs-blurred .cs-kv-row.pinned-peek .cs-ans,
+.cs-blurred .fdp-table tr:hover .cs-ans,
+.cs-blurred .fdp-table tr.pinned-peek .cs-ans {
+  filter: none;
+}
+
+/* Multi-Column Study Posters */
+.cs-cols-2,
+.cs-cols-3,
+.cs-cols-4,
+.cs-primes-layout,
+.cs-gmat-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.cs-col-card {
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cs-col-title {
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  font-size: 13.5px;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.cs-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cs-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(24, 24, 27, 0.14);
+  background: #FCFBF7;
+  cursor: pointer;
+}
+
+.cs-kv-row:hover {
+  border-color: var(--ink);
+  background: var(--white);
+}
+
+.cs-k {
+  font-size: 14.5px;
+  font-weight: 900;
+}
+
+.cs-v {
+  font-size: 15px;
+  font-weight: 900;
+  color: #065F46;
+}
+
+.cs-note {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1.5px dashed var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.fdp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.fdp-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 5px 8px 7px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.fdp-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(24, 24, 27, 0.12);
+}
+
+.fdp-table tbody tr {
+  cursor: pointer;
+}
+
+.fdp-table tbody tr:hover {
+  background: var(--paper);
+}
+
+/* Primes 1-100 Grid */
+.prime-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+
+.pg-cell {
+  aspect-ratio: 1;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: 1.5px solid rgba(24, 24, 27, 0.12);
+}
+
+.pg-norm {
+  background: #FCFBF7;
+  color: #A1A1AA;
+}
+
+.pg-prime {
+  background: var(--c-fdp);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 900;
+}
+
+.pg-fake {
+  background: var(--c-traps-soft);
+  color: #BE123C;
+  border: 2px dashed #E11D48;
+  font-weight: 900;
+}
+
+@media (min-width: 900px) {
+  #screen-cheatsheet.app-shell {
+    max-width: 1200px;
+    padding: 22px 32px 34px;
+  }
+
+  .cs-cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cs-cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .cs-cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .cs-primes-layout {
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: start;
+  }
+
+  .cs-gmat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .times-table th,
+  .times-table td {
+    padding: 10px 8px;
+    font-size: 15px;
+  }
+}
+
 @media (min-width: 900px) and (hover: hover) {
   .kbd-hint {
     display: inline-block;

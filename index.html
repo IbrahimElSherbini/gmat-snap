@@ -298,7 +298,23 @@
     </div>
   </main>
 
-  <!-- ==================== MODAL: SHARE / CHEAT SHEET ==================== -->
+  <!-- ==================== SCREEN 4: FULL-SCREEN CHEAT SHEET ==================== -->
+  <main id="screen-cheatsheet" class="app-shell cs-shell hidden">
+    <div class="cs-topbar">
+      <button id="cs-btn-back" class="finish-btn" title="Back (Esc)">← Back</button>
+      <div class="top-nav-tabs cs-nav-tabs">
+        <button id="cs-tab-charts" class="nav-tab active">📊 Number Charts</button>
+        <button id="cs-tab-gmat" class="nav-tab">💡 All GMAT Cards</button>
+      </div>
+      <button id="cs-btn-blur" class="ink-btn-sm" style="padding:7px 12px; background:var(--c-powers); font-size:12px;">
+        🙈 Blur Answers
+      </button>
+    </div>
+
+    <div id="cs-body" style="flex:1; display:flex; flex-direction:column;"></div>
+  </main>
+
+  <!-- ==================== MODAL: SHARE / SYNC ==================== -->
   <div id="modal-sync" class="modal-backdrop hidden">
     <div id="sync-modal-body" class="modal-card pop-in"></div>
   </div>
@@ -306,6 +322,7 @@
   <script src="./cards.js"></script>
   <script src="./qr.js"></script>
   <script src="./basics.js"></script>
+  <script src="./cheatsheet.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

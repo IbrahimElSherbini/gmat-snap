@@ -621,7 +621,7 @@
   }
 
   function showOnlyScreen(id) {
-    ['screen-home', 'screen-study', 'screen-play', 'screen-summary', 'screen-basics-play'].forEach(s => {
+    ['screen-home', 'screen-study', 'screen-play', 'screen-summary', 'screen-basics-play', 'screen-cheatsheet'].forEach(s => {
       document.getElementById(s)?.classList.toggle('hidden', s !== id);
     });
   }
@@ -1220,6 +1220,17 @@
   // Wire static Basics Play HUD buttons once DOM is ready
   window.GMAT_BASICS = {
     renderHub: renderBasicsHub,
+    selectTopic: (topicId) => {
+      if (topicMap[topicId]) {
+        bState.topic = topicId;
+        const first = TILES.find(t => t.topic === topicId);
+        if (first && !bState.selectedTiles.some(id => tileById[id]?.topic === topicId)) {
+          bState.selectedTiles = [first.id];
+        }
+        saveBState();
+      }
+      renderBasicsHub();
+    },
     initListeners: () => {
       document.getElementById('bp-btn-finish').onclick = () => { BSFX.tap(); finishBasicsGame(true); };
       document.getElementById('bp-btn-pause').onclick = toggleBasicsPause;
