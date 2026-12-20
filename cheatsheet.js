@@ -295,6 +295,7 @@
   // 4. FRACTIONS ↔ DECIMALS ↔ PERCENTS (MANHATTAN PREP 3-COLUMN LAYOUT)
   // --------------------------------------------------------------------------
   function renderFdpPoster(stage) {
+    const SEEDS = new Set(['1/3', '1/6', '1/12', '1/8', '1/16', '1/7', '1/9', '1/11']);
     const groups = [
       {
         title: 'Halves, Quarters & >100%', bg: 'var(--c-fdp-soft)',
@@ -333,6 +334,10 @@
     ];
 
     stage.innerHTML = `
+      <div class="fdp-legend">
+        <span class="fdp-seed-dot" aria-hidden="true"></span>
+        <span><strong>8 Seeds</strong> — memorise these first; every other row is built from them.</span>
+      </div>
       <div class="cs-cols-2">
         ${groups.map(g => `
           <div class="ink-box cs-col-card">
@@ -340,13 +345,20 @@
             <table class="fdp-table mono">
               <thead><tr><th>Fraction</th><th>Decimal</th><th>Percent</th></tr></thead>
               <tbody>
-                ${g.rows.map(([f, d, p]) => `
-                  <tr onclick="this.classList.toggle('pinned-peek')">
-                    <td style="font-weight:900;">${f}</td>
+                ${g.rows.map(([f, d, p]) => {
+                  const isSeed = SEEDS.has(f);
+                  return `
+                  <tr class="${isSeed ? 'fdp-seed-row' : ''}" onclick="this.classList.toggle('pinned-peek')">
+                    <td style="font-weight:900;">
+                      <span class="fdp-frac-wrap">
+                        <span class="${isSeed ? 'fdp-seed-dot' : 'fdp-seed-spacer'}" ${isSeed ? 'title="Seed fraction — memorise this first"' : ''}></span>
+                        <span>${f}</span>
+                      </span>
+                    </td>
                     <td><span class="cs-ans">${d}</span></td>
                     <td style="font-weight:900; color:#065F46;"><span class="cs-ans">${p}</span></td>
-                  </tr>
-                `).join('')}
+                  </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>
