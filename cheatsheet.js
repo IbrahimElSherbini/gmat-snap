@@ -335,7 +335,7 @@
 
     stage.innerHTML = `
       <div class="fdp-legend">
-        <span class="fdp-seed-dot" aria-hidden="true"></span>
+        <span class="fdp-seed-swatch" aria-hidden="true"></span>
         <span><strong>8 Seeds</strong> — memorise these first; every other row is built from them.</span>
       </div>
       <div class="cs-cols-2">
@@ -348,13 +348,8 @@
                 ${g.rows.map(([f, d, p]) => {
                   const isSeed = SEEDS.has(f);
                   return `
-                  <tr class="${isSeed ? 'fdp-seed-row' : ''}" onclick="this.classList.toggle('pinned-peek')">
-                    <td style="font-weight:900;">
-                      <span class="fdp-frac-wrap">
-                        <span class="${isSeed ? 'fdp-seed-dot' : 'fdp-seed-spacer'}" ${isSeed ? 'title="Seed fraction — memorise this first"' : ''}></span>
-                        <span>${f}</span>
-                      </span>
-                    </td>
+                  <tr class="${isSeed ? 'fdp-seed-row' : ''}" onclick="this.classList.toggle('pinned-peek')" ${isSeed ? 'title="Seed fraction — memorise this first"' : ''}>
+                    <td style="font-weight:900;">${f}</td>
                     <td><span class="cs-ans">${d}</span></td>
                     <td style="font-weight:900; color:#065F46;"><span class="cs-ans">${p}</span></td>
                   </tr>`;

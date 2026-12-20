@@ -2182,33 +2182,20 @@ button {
   margin-bottom: 12px;
   border-radius: 999px;
   border: 2px solid var(--ink);
-  background: var(--c-fdp-soft);
+  background: var(--white);
   box-shadow: 2px 2px 0 var(--ink);
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink);
 }
 
-.fdp-frac-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.fdp-seed-dot {
+.fdp-seed-swatch {
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #10B981;
+  width: 18px;
+  height: 11px;
+  border-radius: 3px;
+  background: rgba(110, 231, 183, 0.55);
   border: 1.5px solid var(--ink);
-  flex-shrink: 0;
-}
-
-.fdp-seed-spacer {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
   flex-shrink: 0;
 }
 
