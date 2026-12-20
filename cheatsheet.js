@@ -295,7 +295,7 @@
   // 4. FRACTIONS ↔ DECIMALS ↔ PERCENTS (MANHATTAN PREP 3-COLUMN LAYOUT)
   // --------------------------------------------------------------------------
   function renderFdpPoster(stage) {
-    const SEEDS = new Set(['1/3', '1/6', '1/12', '1/8', '1/16', '1/7', '1/9', '1/11']);
+    const SEEDS = new Set(['1/2', '1/3', '1/4', '1/5', '1/6', '1/7', '1/8', '1/9', '1/11', '1/12', '1/16']);
     const groups = [
       {
         title: 'Halves, Quarters & >100%', bg: 'var(--c-fdp-soft)',
@@ -336,7 +336,7 @@
     stage.innerHTML = `
       <div class="fdp-legend">
         <span class="fdp-seed-swatch" aria-hidden="true"></span>
-        <span><strong>8 Seeds</strong> — memorise these first; every other row is built from them.</span>
+        <span><strong>Base 1/x Anchors</strong> — know these first; every other row is built from them.</span>
       </div>
       <div class="cs-cols-2">
         ${groups.map(g => `
