@@ -1652,7 +1652,7 @@
       document.getElementById('sync-modal-body').innerHTML = `
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
           <div>
-            <div style="font-size:18px; font-weight:900;">📖 Quick Cheat Sheet</div>
+            <div style="font-size:18px; font-weight:900;">📖 Study Sheet</div>
             <div style="font-size:11.5px; font-weight:700; color:var(--muted);">${items.length} cards shown · browse or search any shortcut</div>
           </div>
           <button id="btn-close-cheat" class="icon-btn" style="width:32px; height:32px;">✕</button>

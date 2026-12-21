@@ -1,8 +1,9 @@
-// GMAT SNAP — Full-Screen Study Cheat Sheet (Interactive Times Table Grid, Squares, Cubes, Powers, FDP, Primes & GMAT Cards)
+// GMAT SNAP — Full-Screen Study Sheet (Number Charts, Rules & Formulas, and All GMAT Cards)
 
 (function () {
-  let csMainTab = 'charts';      // 'charts' | 'gmat'
+  let csMainTab = 'charts';      // 'charts' | 'rules' | 'gmat'
   let csChart = 'times';         // 'times' | 'squares' | 'cubes' | 'fdp' | 'primes'
+  let csRuleTab = 'frac_alg';    // 'frac_alg' | 'exp_root' | 'num_prop' | 'ineq_abs' | 'word_stats' | 'lines_seq'
   let csTimesRange = '2_12';     // '2_12' | '13_20' | '2_20'
   let csBlur = false;
   let csGmatFilter = 'all';
@@ -41,12 +42,18 @@
     if (!root) return;
 
     document.getElementById('cs-tab-charts').classList.toggle('active', csMainTab === 'charts');
+    document.getElementById('cs-tab-rules')?.classList.toggle('active', csMainTab === 'rules');
     document.getElementById('cs-tab-gmat').classList.toggle('active', csMainTab === 'gmat');
 
     const blurBtn = document.getElementById('cs-btn-blur');
-    blurBtn.classList.toggle('hidden', csMainTab !== 'charts');
+    blurBtn.classList.toggle('hidden', csMainTab === 'gmat');
     blurBtn.textContent = csBlur ? '👀 Show Answers' : '🙈 Blur Answers';
     blurBtn.style.background = csBlur ? '#FDE047' : '#7DD3FC';
+
+    if (csMainTab === 'rules') {
+      renderRulesSection(root);
+      return;
+    }
 
     if (csMainTab === 'gmat') {
       renderGmatCardsSection(root);
@@ -423,6 +430,183 @@
   }
 
   // --------------------------------------------------------------------------
+  // RULES & FORMULAS SECTION (6 CLEAN SUB-TABS — COMPLETE GMAT FOCUS MECHANICS)
+  // --------------------------------------------------------------------------
+  const RULE_SECTIONS = {
+    frac_alg: {
+      label: '🍕 Fractions & Algebra',
+      color: '#FEF9C3',
+      practiceTopic: 'fracops',
+      practiceLabel: '⚡ Practice Fraction Ops in Basics →',
+      items: [
+        { name: 'Add / Subtract Fractions', rule: 'Same denom: (a ± c) / b · Different denom: (ad ± bc) / bd', ex: '2/3 + 1/4 = (8 + 3) / 12 = 11/12' },
+        { name: 'Multiply Fractions', rule: '(a/b) × (c/d) = (ac) / (bd)', ex: '2/3 × 9/10 → cancel 2 & 10, 3 & 9 → 3/5', trap: 'Always cancel diagonally FIRST before multiplying!' },
+        { name: 'Divide Fractions (Keep-Change-Flip)', rule: '(a/b) ÷ (c/d) = (a/b) × (d/c) = (ad) / (bc)', ex: '2/3 ÷ 5/7 = 2/3 × 7/5 = 14/15' },
+        { name: 'Stacked / Complex Fractions', rule: 'a / (b/c) = ac / b · (a/b) / c = a / (bc)', ex: '6 / (3/4) = 6 × 4/3 = 8 · (1/2) / 5 = 1/10' },
+        { name: 'Bow-Tie Fraction Compare', rule: 'For positive fractions: a/b > c/d iff ad > bc', ex: '3/4 vs 5/7 → 21 > 20, so 3/4 > 5/7' },
+        { name: 'Split Numerator vs Denominator', rule: '(a + b) / c = a/c + b/c  ✅ LEGAL', ex: '(6 + 9) / 3 = 6/3 + 9/3 = 2 + 3 = 5', trap: 'c / (a + b) ≠ c/a + c/b  ❌ NEVER split a denominator!' },
+        { name: 'Cross-Multiply Rule', rule: 'ONLY across "=": a/b = c/d → ad = bc', ex: '3/x = 6/10 → 6x = 30 → x = 5', trap: 'Never cross-multiply across +, −, ×, or across < / > with an unknown sign!' },
+        { name: 'Negative Sign in a Fraction', rule: '−(a/b) = (−a)/b = a/(−b)', ex: '−(3/4) = −3/4 = 3/(−4)', trap: 'One negative sign only — (−a)/(−b) = +a/b!' },
+        { name: 'Square of a Sum', rule: '(a + b)² = a² + 2ab + b²', ex: '(x + 4)² = x² + 8x + 16', trap: 'Don’t forget the middle +2ab term!' },
+        { name: 'Square of a Difference', rule: '(a − b)² = a² − 2ab + b²', ex: '(x − 5)² = x² − 10x + 25', trap: 'Last term is ALWAYS +b² because (−b)² = +b².' },
+        { name: 'Difference of Squares', rule: 'a² − b² = (a − b)(a + b)', ex: '4x² − 25 = (2x − 5)(2x + 5) · 19² − 1 = 18×20 = 360', trap: 'a² + b² does NOT factor!' },
+        { name: 'Distribute a Negative & Flipped Subtraction', rule: '−(a − b) = b − a · (a − b) / (b − a) = −1', ex: '(x − 7) / (7 − x) = −1 (for x ≠ 7)' },
+        { name: 'Factor Out GCF First', rule: 'ab + ac = a(b + c)', ex: '4x + 4y = 4(x + y) · 2¹⁰ − 2⁹ = 2⁹(2 − 1) = 2⁹' },
+        { name: 'Zero Product Property', rule: 'If a × b = 0, then a = 0 OR b = 0 (or both)', ex: 'x(x + 10) = 0 → x = 0 OR x = −10', trap: 'NEVER divide both sides by x — you lose the x = 0 solution!' },
+        { name: 'Factoring x² + bx + c = 0 & PEMDAS', rule: 'Find p, q: p·q = c and p + q = b · Roots: Sum = −b, Prod = c', ex: 'x² − 3x − 28 = (x − 7)(x + 4) · Order: P → E → M/D (L→R) → A/S (L→R)' }
+      ]
+    },
+    exp_root: {
+      label: '⚡ Exponents & Roots',
+      color: '#E0F2FE',
+      practiceTopic: 'traps',
+      practiceLabel: '🚨 Drill Legal or Trap? in Basics →',
+      items: [
+        { name: 'Multiply Same Base → Add Powers', rule: 'xᵃ · xᵇ = x^(a + b)', ex: '2³ · 2⁴ = 2⁷ = 128', trap: 'Do NOT multiply exponents here!' },
+        { name: 'Divide Same Base → Subtract Powers', rule: 'xᵃ / xᵇ = x^(a − b)', ex: '5⁸ / 5³ = 5⁵' },
+        { name: 'Power to a Power → Multiply Powers', rule: '(xᵃ)ᵇ = x^(a·b)', ex: '(x³)⁴ = x¹²', trap: 'x^(a^b) ≠ (xᵃ)ᵇ — e.g. 2^(3²) = 2⁹, NOT 2⁶!' },
+        { name: 'Same Exponent, Different Bases', rule: 'aⁿ · bⁿ = (ab)ⁿ · aⁿ / bⁿ = (a/b)ⁿ', ex: '2⁵ · 5⁵ = 10⁵ · 6⁴ / 2⁴ = 3⁴ = 81' },
+        { name: 'Negative Exponent = Flip (Reciprocal)', rule: 'x⁻ᵃ = 1 / xᵃ · (a/b)⁻ⁿ = (b/a)ⁿ', ex: '2⁻³ = 1/8 · (3/7)⁻² = (7/3)² = 49/9', trap: 'A negative exponent does NOT make a positive base negative!' },
+        { name: 'Zero & First Powers', rule: 'x⁰ = 1 (for x ≠ 0) · x¹ = x', ex: '99⁰ = 1 · (−5)⁰ = 1' },
+        { name: 'Fractional Exponent = Root', rule: 'x^(1/2) = √x · x^(1/3) = ∛x · x^(a/b) = (ᵇ√x)ᵃ', ex: '8^(2/3) = (∛8)² = 2² = 4' },
+        { name: 'Parentheses Negative-Base Trap', rule: '(−2)⁴ = +16 · −2⁴ = −(2⁴) = −16', ex: 'Without parentheses, exponent hits ONLY the 2, then the minus applies!', trap: 'Classic GMAT sign killer!' },
+        { name: 'Adding / Subtracting Like Bases', rule: 'Factor out the smaller power! Special: 2ⁿ + 2ⁿ = 2ⁿ⁺¹ · 3·3ⁿ = 3ⁿ⁺¹', ex: '2¹⁰ + 2¹¹ + 2¹² = 2¹⁰(1 + 2 + 4) = 7 · 2¹⁰', trap: 'xᵃ + xᵇ ≠ x^(a+b) — NEVER add powers when adding terms!' },
+        { name: 'Multiply / Divide Radicals (LEGAL)', rule: '√a · √b = √(ab) · √a / √b = √(a/b)', ex: '√54 / √6 = √(54/6) = √9 = 3' },
+        { name: 'Add / Subtract Radicals (TRAP)', rule: 'Combine ONLY like roots: 3√2 + 5√2 = 8√2', ex: '√(9 + 16) = √25 = 5, NOT 3 + 4 = 7!', trap: '√(a + b) ≠ √a + √b — NEVER split a root across + or −!' },
+        { name: 'Pull Out Perfect Squares & Rationalize', rule: '√72 = √(36×2) = 6√2 · 1/√2 = √2 / 2', ex: 'Multiply top & bottom by √2 to clear a root from the denominator.' },
+        { name: 'Nested / Multiple Roots', rule: 'ᵃ√(ᵇ√x) = x^(1 / ab)', ex: '√(∛x) = x^(1/6)' },
+        { name: 'Square Root of a Square', rule: '√(x²) = |x| (ALWAYS ≥ 0)', ex: '√((−5)²) = +5 · Meanwhile x² = 9 has TWO roots: x = +3 OR −3!', trap: '√ symbol means positive root only; solving x² = k gives ±√k.' },
+        { name: 'Roots of Decimals & Big Powers of 10', rule: '√ cuts zeros or decimal places in HALF · ∛ cuts them into THIRDS', ex: '√10,000 = 100 · √0.0004 = 0.02 · ∛0.000027 = 0.03', trap: 'A perfect-square decimal MUST have an even number of decimal places!' }
+      ]
+    },
+    num_prop: {
+      label: '🎯 Number Properties',
+      color: '#FFE4E6',
+      practiceTopic: 'traps',
+      practiceLabel: '🚨 Drill Legal or Trap? in Basics →',
+      items: [
+        { name: 'Zero Rules', rule: '0 / x = 0 · x / 0 = UNDEFINED · 0 is EVEN · 0 is neither + nor −', ex: '0 ÷ 7 = 0, but 7 ÷ 0 is impossible.', trap: 'Forgetting 0 is even is a top Data Sufficiency trap!' },
+        { name: '1 and 2 Prime Traps', rule: '1 is NOT prime · 2 is the ONLY even prime', ex: 'Smallest prime is 2 (primes: 2, 3, 5, 7, 11...)' },
+        { name: 'Sign Rules', rule: 'Same signs → (+) · Different signs → (−) · (−1)^even = +1 · (−1)^odd = −1', ex: '(−)(−) = (+) · (−)/(−) = (+) · (+)/(−) = (−)' },
+        { name: 'Even / Odd: Add & Subtract', rule: 'Same parity → EVEN (E±E, O±O) · Different parity → ODD (E±O)', ex: 'Odd + Odd = Even · Even − Odd = Odd' },
+        { name: 'Even / Odd: Multiply & Divide', rule: 'Any Even factor → EVEN (only O×O = O) · E/O = E · O/O = O', ex: '8/2 = 4 (even), but 6/2 = 3 (odd)!', trap: 'Even / Even can be EVEN or ODD!' },
+        { name: 'Divisibility Rules (2, 3, 4, 5, 6)', rule: '2: even last digit · 3: digit sum ÷3 · 4: last 2 digits ÷4 · 5: ends 0/5 · 6: ÷2 & ÷3', ex: '432 → sum 9 (÷3) & even (÷2) & 32÷4 → divisible by 2, 3, 4, 6!' },
+        { name: 'Divisibility Rules (8, 9, 11)', rule: '8: last 3 digits ÷8 · 9: digit sum ÷9 · 11: (odd-place sum − even-place sum) ÷11', ex: '1,364 → (1+6) − (3+4) = 0 (÷11) → divisible by 11!' },
+        { name: 'Division & Remainder Formula', rule: 'x = Q·y + R  (x/y = Q + R/y) · 0 ≤ Remainder < Divisor', ex: '23/5 = 4 + 3/5 → Quotient 4, Remainder 3 (and R/y = 0.6 → R = 0.6×5 = 3)' },
+        { name: 'Total Number of Positive Factors', rule: 'Prime factorize → add 1 to each exponent → multiply', ex: '240 = 2⁴ × 3¹ × 5¹ → (4+1)(1+1)(1+1) = 5×2×2 = 20 factors' },
+        { name: 'LCM & GCF via Prime Factorization', rule: 'LCM = highest power of every prime · GCF = lowest power of shared primes · LCM × GCF = a × b', ex: '24 (2³·3) & 60 (2²·3·5) → GCF = 2²·3 = 12 · LCM = 2³·3·5 = 120' },
+        { name: 'Consecutive Integers Rule', rule: 'n and n + 1 NEVER share a prime factor → GCF(n, n + 1) = 1', ex: 'GCF(14, 15) = 1 · GCF(99, 100) = 1' },
+        { name: 'Perfect Square & Cube Prime Signature', rule: 'Perfect Square = all prime exponents EVEN · Perfect Cube = all multiples of 3', ex: '144 = 2⁴ × 3² (even powers → square) · 27 = 3³ (mult of 3 → cube)' },
+        { name: 'Terminating Decimals', rule: 'Reduced fraction terminates IFF denominator primes are ONLY 2s and/or 5s', ex: '1/20 (2²·5) = 0.05 terminates · 1/12 (2²·3) = 0.0833... repeats!', trap: 'Always REDUCE the fraction first (e.g. 3/12 = 1/4 terminates!).' },
+        { name: 'Trailing Zeroes & Units Digit Cycles', rule: 'Trailing 0s = (2×5) pairs (any n! ≥ 5! ends in 0) · Cycles: 2(2486) 3(3971) 7(7931) 8(8426) · 4(46) 9(91)', ex: '0, 1, 5, 6 always end in themselves! Divide exponent by 4 to find cycle spot.' }
+      ]
+    },
+    ineq_abs: {
+      label: '⚖️ Inequalities & |x|',
+      color: '#EDE9FE',
+      practiceTopic: 'traps',
+      practiceLabel: '🚨 Drill Legal or Trap? in Basics →',
+      items: [
+        { name: 'Sign Flip Rule', rule: 'Multiply or divide by a NEGATIVE → FLIP < ↔ >', ex: '−2x < 10 → x > −5', trap: 'Adding or subtracting a negative NEVER flips the inequality!' },
+        { name: 'Unknown-Variable Inequality Trap', rule: 'NEVER multiply or divide an inequality by x unless you know x’s sign', ex: 'If x/y > 1, you CANNOT write x > y unless you know y > 0!', trap: 'Top Data Sufficiency killer!' },
+        { name: 'Combining Two Inequalities', rule: 'CAN add inequalities facing the same way: a > b & c > d → a + c > b + d', ex: 'x > 5 and y > 2 → x + y > 7', trap: 'NEVER subtract or divide two inequalities blindly!' },
+        { name: 'Absolute Value Definition & Distance', rule: '|a| = a (if a ≥ 0), −a (if a < 0) · |x − c| = d means distance from c is d', ex: '|x − 4| = 7 → 4 + 7 = 11 and 4 − 7 = −3' },
+        { name: 'Absolute Value Inequalities (< vs >)', rule: '|x| < k → −k < x < k (inside) · |x| > k → x > k OR x < −k (outside)', ex: '|x| < 5 → (−5, 5) · |x| > 5 → less than −5 or greater than 5' },
+        { name: 'Two Absolute Values Equal (|A| = |B|)', rule: 'Solve just 2 cases: A = B  OR  A = −B', ex: '|2x + 4| = |x − 1| → (2x+4 = x−1) OR (2x+4 = −x+1)' },
+        { name: 'Triangle Inequality (|a + b| = |a| + |b|)', rule: 'Always |a + b| ≤ |a| + |b| · Equals IFF a & b have the SAME sign (or one is 0)', ex: '|3 + 5| = |3| + |5| ✅ · |3 + (−5)| = 2 ≠ 8 ❌' },
+        { name: 'The 4 Number Zones (Plug 2, 1/2, −1/2, −2)', rule: '0 < x < 1 → x² < x < √x  ·  −1 < x < 0 → x < x³ < x²', ex: 'For x = 1/2: x² = 1/4 (smaller!) and √x ≈ 0.71 (bigger!)', trap: 'Always test all 4 zones in inequality/exponent DS questions!' }
+      ]
+    },
+    word_stats: {
+      label: '📈 Word, Sets & Stats',
+      color: '#D1FAE5',
+      practiceTopic: 'traps',
+      practiceLabel: '🚨 Drill Legal or Trap? in Basics →',
+      items: [
+        { name: 'Percent Change Formula', rule: '((New − Old) / Old) × 100%', ex: '80 → 100 is +20/80 = +25% · 100 → 80 is −20/100 = −20%', trap: 'Always divide by OLD (initial), never New!' },
+        { name: 'Fast Multipliers & Undo Trap', rule: '+20% → ×1.2 · −20% → ×0.8 · +150% → ×2.5', ex: '+25% (×5/4) is undone by −20% (×4/5), NOT −25%!', trap: '+150% means 1 + 1.5 = ×2.5 (NOT ×1.5!).' },
+        { name: 'Word Translations', rule: 'is/was → "=" · of/times/as many → "×" · more → "+" · less/fewer → "−"', ex: '"A is what % of B?" → (A / B) × 100' },
+        { name: 'Ratios & Combining 2 Ratios', rule: 'a : b means a / (a + b) of Total · Combine x:y & x:z via LCM of x', ex: 'x:y = 3:4 & x:z = 7:11 → match x = 21 → 21 : 28 : 33', trap: 'Ratio 2:3 is 2/5 of total, NOT 2/3!' },
+        { name: 'Profit & Interest', rule: 'Profit = Revenue − Cost · Simple = P·r·t · Compound = P(1 + r/n)^(nt)', ex: 'n = compounds/year (quarterly → n = 4, t = years)' },
+        { name: 'Rate, Distance & Work', rule: 'D = R × T · W = R × T · Avg Speed = Total D / Total T', ex: 'Same-distance round trip at speeds a & b → Avg Speed = 2ab / (a + b)', trap: 'Average speed is NEVER (a + b)/2 — always closer to slower speed!' },
+        { name: 'Converging & Catch-Up Shortcut', rule: 'Toward/Away: add rates (R₁ + R₂) · Catch-up: Time = ΔDistance / ΔRate', ex: '20 mi behind, 10 mph faster → catches up in 20/10 = 2 hrs' },
+        { name: 'Combined Work Formula', rule: '1/T = 1/A + 1/B  ·  2-Worker shortcut: T = (A × B) / (A + B)', ex: '6 hrs & 3 hrs together → (6×3)/(6+3) = 2 hrs' },
+        { name: 'Averages & Weighted Average', rule: 'Sum = Avg × Count · Weighted avg pulls toward heavier group (Seesaw)', ex: 'Mix 10% & 40% to get 30% → distances 20 & 10 → flip → 1:2 ratio' },
+        { name: 'Evenly Spaced Sets & Counting', rule: 'Mean = Median = (First + Last)/2 · Inclusive: High − Low + 1 · Multiples: ((High − Low)/Step) + 1', ex: 'Exclusive ("strictly between"): High − Low − 1' },
+        { name: 'Median, Mode & Range', rule: 'Odd n → (n+1)/2th term · Even n → avg of n/2th & (n/2+1)th · Range = Max − Min', ex: 'Always sort the list first before finding Median!' },
+        { name: 'Standard Deviation Rules', rule: 'Add/Sub constant k → 0 change · Mult/Div by k → scales SD by |k| · Bounds = mean ± x(SD)', ex: 'Multiply every term by −3 → SD multiplies by +3 (SD is always ≥ 0!)' },
+        { name: 'Overlapping Sets (2 & 3 Groups)', rule: '2 Groups: A + B − Both + Neither · 3 Groups: A + B + C − (Exactly 2) − 2(All 3) + Neither', ex: 'Subtract overlaps so nobody gets double-counted!' },
+        { name: 'Combinations & Permutations', rule: 'nCk = n! / [(n−k)!k!] (order NO) · nPk = n! / (n−k)! (order YES) · Repeats: N! / (r₁!r₂!) · Circle: (n−1)!', ex: 'AABB arrangements = 4! / (2!·2!) = 6 · 5 in a circle = 4! = 24' },
+        { name: 'Probability Rules', rule: 'P = Fav/Total · P(≥1) = 1 − P(none) · P(A & B) = P(A)·P(B) (indep.) · P(A or B) = P(A)+P(B)−P(A&B)', ex: 'P(at least 1) = 1 − P(none) is almost always 5× faster!' }
+      ]
+    },
+    lines_seq: {
+      label: '📉 Lines & Sequences',
+      color: '#FFEDD5',
+      practiceTopic: 'learn',
+      practiceLabel: '📚 Go to Learn Tables →',
+      items: [
+        { name: 'Slope-Intercept Form', rule: 'y = mx + b  (m = slope, b = y-intercept)', ex: 'y = 3x − 2 → slope is 3, crosses y-axis at (0, −2)' },
+        { name: 'Slope Formula', rule: 'm = (y₂ − y₁) / (x₂ − x₁) = Rise / Run', ex: 'Horizontal line → m = 0 · Vertical line → m is UNDEFINED' },
+        { name: 'Parallel vs Perpendicular Lines', rule: 'Parallel: m₁ = m₂ · Perpendicular: m₁ · m₂ = −1 (negative reciprocal)', ex: 'Perpendicular to slope 2/3 is −3/2' },
+        { name: 'The 4 Quadrants', rule: 'I: (+, +) · II: (−, +) · III: (−, −) · IV: (+, −)', ex: 'Goes counter-clockwise starting top-right!' },
+        { name: 'Reflections on Coordinate Plane', rule: 'Over x-axis: (x, −y) · Over y-axis: (−x, y) · Over origin: (−x, −y)', ex: 'Reflect (3, 5) over x-axis → (3, −5); over y-axis → (−3, 5)' },
+        { name: 'Distance Formula', rule: 'Distance = √[(x₂ − x₁)² + (y₂ − y₁)²]', ex: 'From (1, 2) to (4, 6) → √(3² + 4²) = √25 = 5' },
+        { name: 'Midpoint Formula', rule: 'Midpoint = ((x₁ + x₂) / 2, (y₁ + y₂) / 2)', ex: 'Just the average of the x’s and the average of the y’s!' },
+        { name: 'Arithmetic Sequence & Sum', rule: 'aₙ = a₁ + (n − 1)d  ·  Sum Sₙ = (n / 2)(a₁ + aₙ)', ex: '5, 10, 15, 20 → a₄ = 5 + 3(5) = 20 · Sum = 2(25) = 50' },
+        { name: 'Geometric Sequence & Domain/Range', rule: 'aₙ = a₁ · r^(n − 1) · Domain = valid inputs (x) · Range = possible outputs (y)', ex: '5, 10, 20, 40 → a₄ = 5 × 2³ = 40' }
+      ]
+    }
+  };
+
+  function renderRulesSection(root) {
+    const keys = Object.keys(RULE_SECTIONS);
+    const cur = RULE_SECTIONS[csRuleTab] || RULE_SECTIONS.frac_alg;
+
+    root.innerHTML = `
+      <div class="cs-subbar">
+        <div class="cs-chart-pills">
+          ${keys.map(k => {
+            const s = RULE_SECTIONS[k];
+            const active = csRuleTab === k;
+            return `<button class="cs-chart-pill ${active ? 'active' : ''}" data-r="${k}" style="background:${active ? 'var(--ink)' : s.color}; color:${active ? 'var(--paper)' : 'var(--ink)'};">
+              ${s.label}
+            </button>`;
+          }).join('')}
+        </div>
+        <button id="cs-btn-rule-practice" class="ink-btn-sm" style="padding:8px 14px; background:var(--c-fdp); font-size:12.5px; white-space:nowrap;">
+          ${esc(cur.practiceLabel)}
+        </button>
+      </div>
+
+      <div id="cs-rules-stage" class="${csBlur ? 'cs-blurred' : ''}">
+        <div class="cs-rules-grid">
+          ${cur.items.map(it => `
+            <div class="ink-box-sm cs-rule-card" onclick="this.classList.toggle('pinned-peek')">
+              <div class="cs-rule-title">${esc(it.name)}</div>
+              <div class="cs-rule-formula mono"><span class="cs-ans">${esc(it.rule)}</span></div>
+              <div class="cs-rule-ex"><span class="cs-ans"><strong>Ex:</strong> ${esc(it.ex)}</span></div>
+              ${it.trap ? `<div class="cs-rule-trap"><span class="cs-ans">⚠️ ${esc(it.trap)}</span></div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    root.querySelectorAll('[data-r]').forEach(btn => {
+      btn.onclick = () => { csRuleTab = btn.dataset.r; renderCheatSheet(); };
+    });
+
+    document.getElementById('cs-btn-rule-practice').onclick = () => {
+      if (cur.practiceTopic === 'learn' && window.GMAT_APP && window.GMAT_APP.openLearnTab) {
+        window.GMAT_APP.openLearnTab();
+      } else {
+        jumpToBasicsTopic(cur.practiceTopic || 'fracops');
+      }
+    };
+  }
+
+  // --------------------------------------------------------------------------
   // SECTION 2: ALL 280 GMAT FOCUS CARDS & WEAK SPOTS (FULL-SCREEN SEARCHABLE)
   // --------------------------------------------------------------------------
   function renderGmatCardsSection(root) {
@@ -521,7 +705,7 @@
     }
   }
 
-  // Keyboard shortcuts when Cheat Sheet screen is open
+  // Keyboard shortcuts when Study Sheet screen is open
   window.addEventListener('keydown', (e) => {
     const scr = document.getElementById('screen-cheatsheet');
     if (!scr || scr.classList.contains('hidden')) return;
@@ -530,7 +714,7 @@
       return;
     }
     if (e.key === 'Escape') { e.preventDefault(); closeCheatSheet(); }
-    else if ((e.key === 'b' || e.key === 'B' || e.key === 'c' || e.key === 'C') && csMainTab === 'charts') {
+    else if ((e.key === 'b' || e.key === 'B' || e.key === 'c' || e.key === 'C') && (csMainTab === 'charts' || csMainTab === 'rules')) {
       e.preventDefault();
       csBlur = !csBlur;
       renderCheatSheet();
@@ -542,6 +726,8 @@
     initListeners: () => {
       document.getElementById('cs-btn-back').onclick = closeCheatSheet;
       document.getElementById('cs-tab-charts').onclick = () => { csMainTab = 'charts'; renderCheatSheet(); };
+      const rTab = document.getElementById('cs-tab-rules');
+      if (rTab) rTab.onclick = () => { csMainTab = 'rules'; renderCheatSheet(); };
       document.getElementById('cs-tab-gmat').onclick = () => { csMainTab = 'gmat'; renderCheatSheet(); };
       document.getElementById('cs-btn-blur').onclick = () => { csBlur = !csBlur; renderCheatSheet(); };
     }

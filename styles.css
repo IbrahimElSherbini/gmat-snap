@@ -2071,7 +2071,9 @@ button {
 .cs-blurred .cs-kv-row:hover .cs-ans,
 .cs-blurred .cs-kv-row.pinned-peek .cs-ans,
 .cs-blurred .fdp-table tr:hover .cs-ans,
-.cs-blurred .fdp-table tr.pinned-peek .cs-ans {
+.cs-blurred .fdp-table tr.pinned-peek .cs-ans,
+.cs-blurred .cs-rule-card:hover .cs-ans,
+.cs-blurred .cs-rule-card.pinned-peek .cs-ans {
   filter: none;
 }
 
@@ -2267,15 +2269,146 @@ button {
     align-items: start;
   }
 
-  .cs-gmat-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
+.cs-gmat-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
 
-  .times-table th,
-  .times-table td {
-    padding: 10px 8px;
-    font-size: 15px;
+.cs-rules-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.times-table th,
+.times-table td {
+  padding: 10px 8px;
+  font-size: 15px;
+}
+}
+
+/* Study Sheet: Rules & Formulas Cards */
+.cs-rules-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.cs-rule-card {
+  padding: 13px 15px;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.cs-rule-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.cs-rule-formula {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.8px solid var(--ink);
+  background: var(--c-fdp-soft);
+  color: #065F46;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+.cs-rule-ex {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.cs-rule-trap {
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1.6px dashed #E11D48;
+  background: var(--c-traps-soft);
+  color: #9F1239;
+  font-size: 11.8px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+/* Basics 2-Choice Mode (Bow-Tie Compare + Legal or Trap?) */
+.bp-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.bp-choice-btn {
+  padding: 20px 12px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ink);
+  box-shadow: 3.5px 3.5px 0 var(--ink);
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 80ms ease, background-color 120ms ease;
+}
+
+.bp-choice-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.bp-choice-btn.ok {
+  background: #6EE7B7 !important;
+}
+
+.bp-choice-btn.bad {
+  background: #FDA4AF !important;
+}
+
+.bp-why-banner {
+  margin-top: 10px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  background: #FEF9C3;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.basics-fill-choices {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.basics-fill-choice-btn {
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.basics-fill-choice-btn.ok {
+  background: #6EE7B7;
+}
+
+.basics-fill-choice-btn.bad {
+  background: #FDA4AF;
+}
+
+@media (min-width: 900px) {
+  .cs-rules-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
   }
 }
 

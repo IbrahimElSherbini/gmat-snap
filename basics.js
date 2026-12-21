@@ -48,12 +48,14 @@
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
   const TOPICS = [
-    { id: 'mul',  name: 'Times 2–20', emoji: '✖️', color: '#FDE047', soft: '#FEF9C3' },
-    { id: 'sq',   name: 'Squares & √', emoji: '🚀', color: '#7DD3FC', soft: '#E0F2FE' },
-    { id: 'cb',   name: 'Cubes & Pow', emoji: '🧊', color: '#C4B5FD', soft: '#EDE9FE' },
-    { id: 'div',  name: 'Division',    emoji: '➗', color: '#FDBA74', soft: '#FFEDD5' },
-    { id: 'add',  name: 'Add & Sub',   emoji: '➕', color: '#FEF08A', soft: '#FEFCE8' },
-    { id: 'frac', name: 'Fractions %', emoji: '🥧', color: '#6EE7B7', soft: '#D1FAE5' }
+    { id: 'mul',     name: 'Times 2–20',     emoji: '✖️', color: '#FDE047', soft: '#FEF9C3' },
+    { id: 'sq',      name: 'Squares & √',    emoji: '🚀', color: '#7DD3FC', soft: '#E0F2FE' },
+    { id: 'cb',      name: 'Cubes & Pow',    emoji: '🧊', color: '#C4B5FD', soft: '#EDE9FE' },
+    { id: 'div',     name: 'Division',       emoji: '➗', color: '#FDBA74', soft: '#FFEDD5' },
+    { id: 'add',     name: 'Add & Sub',      emoji: '➕', color: '#FEF08A', soft: '#FEFCE8' },
+    { id: 'frac',    name: 'Fractions %',    emoji: '🥧', color: '#6EE7B7', soft: '#D1FAE5' },
+    { id: 'fracops', name: 'Fraction Ops',   emoji: '🍕', color: '#FDBA74', soft: '#FFEDD5' },
+    { id: 'traps',   name: 'Legal or Trap?', emoji: '🚨', color: '#FDA4AF', soft: '#FFE4E6' }
   ];
 
   const TILES = [];
@@ -253,6 +255,204 @@
       { q: '1/20 as %', say: '1 over 20 as a percent', a: '5%', num: '5', unit: '%' },
       { q: '1/25 as %', say: '1 over 25 as a percent', a: '4%', num: '4', unit: '%' },
       { q: '1/50 as %', say: '1 over 50 as a percent', a: '2%', num: '2', unit: '%' }
+    ]
+  });
+
+  // 7. FRACTION OPS (Live auto-generated +, −, ×, ÷, and Bow-Tie Compare!)
+  function gcd(a, b) {
+    a = Math.abs(a); b = Math.abs(b);
+    while (b) { const t = a % b; a = b; b = t; }
+    return a || 1;
+  }
+  function reduceFrac(n, d) {
+    const g = gcd(n, d);
+    const rn = n / g, rd = d / g;
+    return rd === 1 ? String(rn) : `${rn}/${rd}`;
+  }
+  function pickProperFrac(denoms) {
+    const d = pick(denoms);
+    const cands = [];
+    for (let n = 1; n < d; n++) {
+      if (gcd(n, d) === 1) cands.push(n);
+    }
+    return [pick(cands), d];
+  }
+
+  addTile({
+    id: 'fop_add', topic: 'fracops', label: 'Add (+)',
+    liveGen: () => {
+      const [n1, d1] = pickProperFrac([2, 3, 4, 5, 6, 8]);
+      let [n2, d2] = pickProperFrac([2, 3, 4, 5, 6, 8]);
+      while (d1 === d2) [n2, d2] = pickProperFrac([2, 3, 4, 5, 6, 8]);
+      const rawN = n1 * d2 + n2 * d1, rawD = d1 * d2;
+      const ans = reduceFrac(rawN, rawD);
+      const rawStr = `${rawN}/${rawD}`;
+      return {
+        q: `${n1}/${d1} + ${n2}/${d2}`,
+        say: `${n1} over ${d1} plus ${n2} over ${d2}`,
+        a: ans,
+        num: ans,
+        alt: rawStr !== ans ? [rawStr] : [],
+        why: `Bow-tie: (${n1}×${d2} + ${n2}×${d1}) / (${d1}×${d2}) = ${rawN}/${rawD}${rawStr !== ans ? ` = ${ans}` : ''}`
+      };
+    }
+  });
+
+  addTile({
+    id: 'fop_sub', topic: 'fracops', label: 'Subtract (−)',
+    liveGen: () => {
+      let [n1, d1] = pickProperFrac([2, 3, 4, 5, 6, 8]);
+      let [n2, d2] = pickProperFrac([2, 3, 4, 5, 6, 8]);
+      while (d1 === d2 || n1 * d2 === n2 * d1) [n2, d2] = pickProperFrac([2, 3, 4, 5, 6, 8]);
+      if (n1 * d2 < n2 * d1) { [n1, d1, n2, d2] = [n2, d2, n1, d1]; }
+      const rawN = n1 * d2 - n2 * d1, rawD = d1 * d2;
+      const ans = reduceFrac(rawN, rawD);
+      const rawStr = `${rawN}/${rawD}`;
+      return {
+        q: `${n1}/${d1} − ${n2}/${d2}`,
+        say: `${n1} over ${d1} minus ${n2} over ${d2}`,
+        a: ans,
+        num: ans,
+        alt: rawStr !== ans ? [rawStr] : [],
+        why: `Bow-tie: (${n1}×${d2} − ${n2}×${d1}) / (${d1}×${d2}) = ${rawN}/${rawD}${rawStr !== ans ? ` = ${ans}` : ''}`
+      };
+    }
+  });
+
+  addTile({
+    id: 'fop_mul', topic: 'fracops', label: 'Multiply (×)',
+    liveGen: () => {
+      const [n1, d1] = pickProperFrac([2, 3, 4, 5, 6, 8, 9, 10]);
+      const [n2, d2] = pickProperFrac([2, 3, 4, 5, 6, 8, 9, 10]);
+      const rawN = n1 * n2, rawD = d1 * d2;
+      const ans = reduceFrac(rawN, rawD);
+      const rawStr = `${rawN}/${rawD}`;
+      return {
+        q: `${n1}/${d1} × ${n2}/${d2}`,
+        say: `${n1} over ${d1} times ${n2} over ${d2}`,
+        a: ans,
+        num: ans,
+        alt: rawStr !== ans ? [rawStr] : [],
+        why: `Multiply straight across & reduce: (${n1}×${n2})/(${d1}×${d2}) = ${rawN}/${rawD}${rawStr !== ans ? ` = ${ans}` : ''}`
+      };
+    }
+  });
+
+  addTile({
+    id: 'fop_div', topic: 'fracops', label: 'Divide (÷)',
+    liveGen: () => {
+      const [n1, d1] = pickProperFrac([2, 3, 4, 5, 6, 7, 8, 9]);
+      const [n2, d2] = pickProperFrac([2, 3, 4, 5, 6, 7, 8, 9]);
+      const rawN = n1 * d2, rawD = d1 * n2;
+      const ans = reduceFrac(rawN, rawD);
+      const rawStr = `${rawN}/${rawD}`;
+      return {
+        q: `${n1}/${d1} ÷ ${n2}/${d2}`,
+        say: `${n1} over ${d1} divided by ${n2} over ${d2}`,
+        a: ans,
+        num: ans,
+        alt: rawStr !== ans ? [rawStr] : [],
+        why: `Keep-Change-Flip: ${n1}/${d1} × ${d2}/${n2} = ${rawN}/${rawD}${rawStr !== ans ? ` = ${ans}` : ''}`
+      };
+    }
+  });
+
+  addTile({
+    id: 'fop_cmp', topic: 'fracops', label: 'Compare (Bow-Tie)',
+    liveGen: () => {
+      const denoms = [3, 4, 5, 6, 7, 8, 9, 11, 12];
+      const [n1, d1] = pickProperFrac(denoms);
+      let [n2, d2] = pickProperFrac(denoms);
+      let guard = 0;
+      while ((d1 === d2 || n1 * d2 === n2 * d1 || Math.abs(n1 / d1 - n2 / d2) > 0.25) && guard++ < 25) {
+        [n2, d2] = pickProperFrac(denoms);
+      }
+      if (n1 * d2 === n2 * d1) { [n2, d2] = [1, 2]; if (n1 * 2 === d1) [n2, d2] = [2, 3]; }
+      const leftStr = `${n1}/${d1}`, rightStr = `${n2}/${d2}`;
+      const leftWins = n1 * d2 > n2 * d1;
+      const ans = leftWins ? leftStr : rightStr;
+      return {
+        q: `Bigger?  ${leftStr}  vs  ${rightStr}`,
+        say: `Which is bigger: ${n1} over ${d1}, or ${n2} over ${d2}?`,
+        a: ans,
+        num: ans,
+        choices: [leftStr, rightStr],
+        correctIdx: leftWins ? 0 : 1,
+        why: `Bow-tie: ${n1}×${d2} = ${n1 * d2} vs ${n2}×${d1} = ${n2 * d1} → ${ans} is bigger!`
+      };
+    }
+  });
+
+  // 8. LEGAL OR TRAP? (36 Classic GMAT Focus Mechanical Traps — 1-Tap True/False!)
+  function mkTrap(q, isLegal, why) {
+    return {
+      q,
+      say: q,
+      a: isLegal ? '✅ Legal' : '❌ Trap!',
+      num: isLegal ? '1' : '0',
+      choices: ['✅ Legal', '❌ Trap!'],
+      correctIdx: isLegal ? 0 : 1,
+      why
+    };
+  }
+
+  addTile({
+    id: 'trap_fa', topic: 'traps', label: 'Fractions & Algebra',
+    facts: [
+      mkTrap('(a + b) / c  =  a/c + b/c', true, 'Splitting the NUMERATOR is always legal!'),
+      mkTrap('c / (a + b)  =  c/a + c/b', false, 'TRAP! You can NEVER split a denominator.'),
+      mkTrap('(a + b)²  =  a² + b²', false, 'TRAP! Missing +2ab → (a + b)² = a² + 2ab + b².'),
+      mkTrap('(a − b)²  =  a² − 2ab + b²', true, 'Legal! Last term is always +b².'),
+      mkTrap('a² + b²  =  (a + b)(a − b)', false, 'TRAP! Only a² − b² factors; a² + b² does NOT factor.'),
+      mkTrap('(a − b) / (b − a)  =  −1', true, 'Legal (for a ≠ b)! Factor out −1 from numerator.'),
+      mkTrap('−(a − b)  =  b − a', true, 'Legal! Distributing the negative flips both signs.'),
+      mkTrap('If x(x + 5) = 0, divide by x → x = −5 only', false, 'TRAP! Dividing by x deletes the valid x = 0 solution!'),
+      mkTrap('a / (b/c)  =  (a × c) / b', true, 'Legal! Dividing by b/c is multiplying by its flip c/b.')
+    ]
+  });
+
+  addTile({
+    id: 'trap_er', topic: 'traps', label: 'Exponents & Roots',
+    facts: [
+      mkTrap('−2⁴  =  +16', false, 'TRAP! No parentheses → −(2⁴) = −16! Only (−2)⁴ = +16.'),
+      mkTrap('(−2)⁴  =  +16', true, 'Legal! Even power on negative inside parentheses is positive.'),
+      mkTrap('x³ · x⁴  =  x¹²', false, 'TRAP! Same base multiply → ADD powers: x⁷.'),
+      mkTrap('(x³)⁴  =  x¹²', true, 'Legal! Power to a power → MULTIPLY exponents.'),
+      mkTrap('2¹⁰ + 2¹⁰  =  2²⁰', false, 'TRAP! Two copies of 2¹⁰ = 2 × 2¹⁰ = 2¹¹.'),
+      mkTrap('2⁻³  =  −8', false, 'TRAP! Negative exponent flips (reciprocal): 2⁻³ = 1/8.'),
+      mkTrap('√(9 + 16)  =  3 + 4  =  7', false, 'TRAP! NEVER split a root across + or −! √25 = 5.'),
+      mkTrap('√(x²)  =  x  (for all real x)', false, 'TRAP! √(x²) = |x| — if x = −5, √25 = +5, not −5!'),
+      mkTrap('√0.0004  =  0.02', true, 'Legal! √ cuts decimal places in half (4 places → 2 places).'),
+      mkTrap('√54 / √6  =  3', true, 'Legal! You CAN combine roots under division: √(54/6) = √9 = 3.')
+    ]
+  });
+
+  addTile({
+    id: 'trap_ni', topic: 'traps', label: 'Numbers & Ineq',
+    facts: [
+      mkTrap('1 is a prime number', false, 'TRAP! 1 is NOT prime. Smallest prime is 2.'),
+      mkTrap('0 is an even integer', true, 'Legal! 0 = 2 × 0, so 0 is even (and neither + nor −).'),
+      mkTrap('5 / 0  =  0', false, 'TRAP! Dividing by 0 is UNDEFINED (0/5 = 0).'),
+      mkTrap('Even ÷ Even is always Even (when integer)', false, 'TRAP! 6 ÷ 2 = 3 (odd), while 8 ÷ 2 = 4 (even).'),
+      mkTrap('If 0 < x < 1, then x² < x < √x', true, 'Legal! Example x = 1/4: 1/16 < 1/4 < 1/2.'),
+      mkTrap('If x² = 9, then x must be 3', false, 'TRAP! x can be +3 OR −3.'),
+      mkTrap('Multiply an inequality by −2 → flip < to >', true, 'Legal! Multiplying or dividing by a negative flips the sign.'),
+      mkTrap('If x/y > 1, then x > y (always)', false, 'TRAP! Only if y > 0! If y < 0, multiplying by y flips it to x < y.'),
+      mkTrap('|a + b|  =  |a| + |b|  (always)', false, 'TRAP! Only when a & b have the SAME sign (or one is 0).')
+    ]
+  });
+
+  addTile({
+    id: 'trap_ps', topic: 'traps', label: 'Percents & Stats',
+    facts: [
+      mkTrap('+25% then −25% brings you back to start', false, 'TRAP! 100 → 125 → 93.75. Undo +25% with −20%!'),
+      mkTrap('Increasing by 150% means multiplying by 1.5', false, 'TRAP! +150% = 1 + 1.5 = ×2.5 (×1.5 is +50%!).'),
+      mkTrap('Ratio 2 : 3 means 2/3 of the total', false, 'TRAP! Total parts = 2 + 3 = 5, so it is 2/5 of the total.'),
+      mkTrap('Adding +10 to every number increases Standard Deviation', false, 'TRAP! Shifting every number equally leaves SD unchanged.'),
+      mkTrap('Multiplying every number by −3 multiplies SD by +3', true, 'Legal! SD scales by |k| and is never negative.'),
+      mkTrap('Round-trip avg speed for 40 & 60 mph is 50 mph', false, 'TRAP! 2ab/(a+b) = 4800/100 = 48 mph (closer to slower speed).'),
+      mkTrap('Integers from 10 to 20 INCLUSIVE = 10 integers', false, 'TRAP! Inclusive = Last − First + 1 = 20 − 10 + 1 = 11.'),
+      mkTrap('3/12 terminates as a decimal', true, 'Legal! Reduce first: 3/12 = 1/4 (denom has only 2s → 0.25).')
     ]
   });
 
@@ -869,6 +1069,7 @@
               <span style="font-size:11px; font-weight:900; text-transform:uppercase; color:#065F46;">Answer</span>
               <span class="mono" style="font-size:34px; font-weight:900; color:#065F46;">${esc(card.a)}</span>
             </div>
+            ${card.why ? `<div class="bp-why-banner" style="margin:12px auto 0; max-width:440px;">💡 ${esc(card.why)}</div>` : ''}
           </div>
         </div>
 
@@ -890,10 +1091,47 @@
       return;
     }
 
-    // SOLO SPEED MODE (Auto-advancing keyboard on Laptop, crisp Pop Keypad on Phone)
+    // SOLO SPEED MODE — BRANCH A: 2-CHOICE RAPID TAP (Bow-Tie Compare / Legal or Trap?)
     const onDesktop = isWide();
+    if (card.choices && card.choices.length === 2) {
+      const wrap = document.createElement('div');
+      wrap.className = 'pop-in';
+      wrap.style.cssText = 'flex:1; display:flex; flex-direction:column; justify-content:space-between;';
+      const isTrapCard = card.topic === 'traps';
+      const qFont = isTrapCard ? (onDesktop ? '30px' : '22px') : (onDesktop ? '42px' : '30px');
+      wrap.innerHTML = `
+        <div class="ink-box ${onDesktop ? 'desktop-solo-stage' : ''}" style="padding:20px; text-align:center; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+            <span class="ink-pill" style="background:${tMeta.color};">${tMeta.emoji} ${esc(tileById[card.tileId]?.label || tMeta.name)}</span>
+            <span style="font-size:11.5px; font-weight:800; color:var(--muted);">${isTrapCard ? 'True or GMAT Trap?' : 'Pick the bigger fraction'}</span>
+          </div>
+          <div class="mono" style="font-size:${qFont}; font-weight:900; line-height:1.25; margin:${onDesktop ? '22px 0 18px' : '14px 0 12px'};">
+            ${esc(card.q)}
+          </div>
+          <div id="bp-choice-why" class="bp-why-banner hidden"></div>
+          ${onDesktop ? `<div style="margin-top:10px; font-size:12px; font-weight:800; color:var(--muted);">⌨️ Press <strong>1 / ←</strong> or <strong>2 / →</strong> to answer instantly</div>` : ''}
+        </div>
+
+        <div class="bp-choice-grid">
+          <button id="bp-choice-0" class="bp-choice-btn" style="background:${isTrapCard ? 'var(--c-fdp-soft)' : 'var(--c-powers-soft)'};">
+            ${esc(card.choices[0])} <span class="kbd-hint">1</span>
+          </button>
+          <button id="bp-choice-1" class="bp-choice-btn" style="background:${isTrapCard ? 'var(--c-traps-soft)' : 'var(--c-arithmetic-soft)'};">
+            ${esc(card.choices[1])} <span class="kbd-hint">2</span>
+          </button>
+        </div>
+      `;
+      stage.appendChild(wrap);
+      document.getElementById('bp-choice-0').onclick = () => handleBasicsChoice(0);
+      document.getElementById('bp-choice-1').onclick = () => handleBasicsChoice(1);
+      return;
+    }
+
+    // SOLO SPEED MODE — BRANCH B: NUMERIC / FRACTION KEYPAD
     const hidePad = onDesktop && !bSession.showPad;
-    const allowDot = String(card.num).includes('.');
+    const allowSlash = String(card.num).includes('/');
+    const allowDot = !allowSlash && String(card.num).includes('.');
+    const specialKey = allowSlash ? '/' : (allowDot ? '.' : 'C');
     const unitLabel = card.unit ? ` ${card.unit}` : '';
 
     const wrap = document.createElement('div');
@@ -911,9 +1149,10 @@
         <div id="bp-num-box" class="solo-display mono" style="${onDesktop ? 'font-size:34px; padding:13px 26px; min-width:210px;' : ''}">
           <span id="bp-typed">${bSession.typedVal || '_'}</span><span style="opacity:0.55; font-size:18px;">${esc(unitLabel)}</span>
         </div>
+        <div id="bp-skip-why" class="bp-why-banner hidden"></div>
         ${onDesktop ? `
           <div style="margin-top:12px; display:flex; justify-content:center; align-items:center; gap:12px;">
-            <span style="font-size:12px; font-weight:800; color:var(--muted);">⌨️ Type digits — auto-advances immediately!</span>
+            <span style="font-size:12px; font-weight:800; color:var(--muted);">⌨️ Type ${allowSlash ? 'fraction (e.g. 3/4)' : 'digits'} — auto-advances immediately!</span>
             <button id="bp-toggle-pad" class="mini-link" style="font-size:11.5px;">${hidePad ? '🔢 Show Keypad' : '🙈 Hide Keypad'}</button>
           </div>
         ` : ''}
@@ -921,7 +1160,7 @@
 
       <div class="keypad-grid ${hidePad ? 'desktop-hidden-pad' : ''}">
         ${['1','2','3','4','5','6','7','8','9'].map(n => `<button class="key-btn bp-key" data-k="${n}">${n}</button>`).join('')}
-        <button class="key-btn bp-key" data-k="${allowDot ? '.' : 'C'}" style="background:var(--paper); font-size:18px;">${allowDot ? '.' : 'C'}</button>
+        <button class="key-btn bp-key" data-k="${specialKey}" style="background:var(--paper); font-size:18px;">${specialKey}</button>
         <button class="key-btn bp-key" data-k="0">0</button>
         <button class="key-btn bp-key" data-k="BACK" style="background:var(--c-traps-soft); font-size:18px;">⌫</button>
       </div>
@@ -938,30 +1177,66 @@
     });
   }
 
+  function handleBasicsChoice(idx) {
+    if (!bSession || !bSession.current || bSession.player !== 'solo' || bSession.mode === 'fill' || bSession.paused || bSession.flashing) return;
+    const card = bSession.current;
+    if (!card.choices) return;
+    bSession.flashing = true;
+    const isHit = idx === card.correctIdx;
+    const pickedBtn = document.getElementById(`bp-choice-${idx}`);
+    const rightBtn = document.getElementById(`bp-choice-${card.correctIdx}`);
+    if (isHit) {
+      if (pickedBtn) pickedBtn.classList.add('ok');
+      BSFX.ok();
+    } else {
+      if (pickedBtn) pickedBtn.classList.add('bad');
+      if (rightBtn) rightBtn.classList.add('ok');
+      const whyEl = document.getElementById('bp-choice-why');
+      if (whyEl && card.why) {
+        whyEl.textContent = `💡 ${card.why}`;
+        whyEl.classList.remove('hidden');
+      }
+      BSFX.miss();
+    }
+    setTimeout(() => {
+      if (!bSession) return;
+      bSession.flashing = false;
+      handleBasicsResult(isHit);
+    }, isHit ? 260 : 1350);
+  }
+
   function triggerBasicsSoloSkip() {
     if (!bSession || !bSession.current || bSession.flashing || bSession.paused) return;
     bSession.flashing = true;
     const box = document.getElementById('bp-num-box');
     const txt = document.getElementById('bp-typed');
+    const whyEl = document.getElementById('bp-skip-why');
     if (box) box.style.background = '#FDA4AF';
     if (txt) txt.textContent = bSession.current.a;
+    if (whyEl && bSession.current.why) {
+      whyEl.textContent = `💡 ${bSession.current.why}`;
+      whyEl.classList.remove('hidden');
+    }
     BSFX.miss();
     setTimeout(() => {
       if (!bSession) return;
       bSession.flashing = false;
       handleBasicsResult(false);
-    }, 650);
+    }, bSession.current.why ? 1150 : 650);
   }
 
   function handleBasicsKey(k) {
     if (!bSession || !bSession.current || bSession.player !== 'solo' || bSession.mode === 'fill' || bSession.paused || bSession.flashing) return;
     const card = bSession.current;
+    if (card.choices) return;
     if (k === 'C') bSession.typedVal = '';
     else if (k === 'BACK') bSession.typedVal = bSession.typedVal.slice(0, -1);
     else if (k === '.') {
       if (!bSession.typedVal.includes('.')) bSession.typedVal = (bSession.typedVal || '0') + '.';
+    } else if (k === '/') {
+      if (bSession.typedVal.length > 0 && !bSession.typedVal.includes('/')) bSession.typedVal += '/';
     } else if (/^\d$/.test(k)) {
-      if (bSession.typedVal.length < 6) bSession.typedVal += k;
+      if (bSession.typedVal.length < 7) bSession.typedVal += k;
     }
 
     const txt = document.getElementById('bp-typed');
@@ -1002,11 +1277,18 @@
       <div id="bp-fill-grid" class="basics-fill-grid">
         ${bSession.queue.map((f, idx) => `
           <div id="bf-row-${idx}" class="basics-fill-row">
-            <span class="mono" style="font-size:15.5px; font-weight:900;">${esc(f.q)} =</span>
-            <div style="display:flex; align-items:center; gap:4px;">
-              <input id="bf-inp-${idx}" class="basics-fill-input mono" type="text" inputmode="decimal" autocomplete="off" placeholder="..." data-idx="${idx}" />
-              ${f.unit ? `<span class="mono" style="font-size:13px; font-weight:800; color:var(--muted);">${esc(f.unit)}</span>` : ''}
-            </div>
+            <span class="mono" style="font-size:${f.choices ? '13.5px' : '15.5px'}; font-weight:900;">${esc(f.q)}${f.choices ? '' : ' ='}</span>
+            ${f.choices ? `
+              <div class="basics-fill-choices">
+                <button id="bf-c-${idx}-0" class="basics-fill-choice-btn" data-idx="${idx}" data-ci="0">${esc(f.choices[0])}</button>
+                <button id="bf-c-${idx}-1" class="basics-fill-choice-btn" data-idx="${idx}" data-ci="1">${esc(f.choices[1])}</button>
+              </div>
+            ` : `
+              <div style="display:flex; align-items:center; gap:4px;">
+                <input id="bf-inp-${idx}" class="basics-fill-input mono" type="text" inputmode="${String(f.num).includes('/') ? 'text' : 'decimal'}" autocomplete="off" placeholder="..." data-idx="${idx}" />
+                ${f.unit ? `<span class="mono" style="font-size:13px; font-weight:800; color:var(--muted);">${esc(f.unit)}</span>` : ''}
+              </div>
+            `}
           </div>
         `).join('')}
       </div>
@@ -1014,6 +1296,35 @@
     stage.appendChild(wrap);
 
     bSession.queue.forEach((f, idx) => {
+      if (f.choices) {
+        [0, 1].forEach(ci => {
+          const btn = document.getElementById(`bf-c-${idx}-${ci}`);
+          if (!btn) return;
+          btn.onclick = () => {
+            if (!bSession || bSession.paused || bSession.fillDone.has(idx)) return;
+            if (ci === f.correctIdx) {
+              BSFX.ok();
+              bSession.fillDone.add(idx);
+              bSession.solved++;
+              bSession.streak++;
+              if (bSession.streak > bSession.bestStreak) bSession.bestStreak = bSession.streak;
+              btn.classList.add('ok');
+              document.getElementById(`bf-row-${idx}`)?.classList.add('done');
+              updateBasicsHUD();
+              if (bSession.fillDone.size >= bSession.queue.length) finishBasicsGame(false);
+            } else {
+              BSFX.miss();
+              bSession.missedCount++;
+              bSession.streak = 0;
+              if (!bSession.missedList.some(m => m.q === f.q)) bSession.missedList.push(f);
+              btn.classList.add('bad');
+              setTimeout(() => btn.classList.remove('bad'), 450);
+              updateBasicsHUD();
+            }
+          };
+        });
+        return;
+      }
       const inp = document.getElementById(`bf-inp-${idx}`);
       if (!inp) return;
       const valid = [String(f.num)].concat(f.alt || []);
@@ -1209,11 +1520,17 @@
       else if (e.key === ' ' || e.key === 'Enter' || e.key === '3') { e.preventDefault(); handleBasicsResult(true); }
       else if ((e.key === 'z' || e.key === 'Z') && bSession.lastUndo) { e.preventDefault(); undoBasicsCoach(); }
     } else if (bSession.player === 'solo') {
-      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleBasicsKey(e.key); }
-      else if (e.key === '.') { e.preventDefault(); handleBasicsKey('.'); }
-      else if (e.key === 'Backspace') { e.preventDefault(); handleBasicsKey('BACK'); }
-      else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); handleBasicsKey('C'); }
-      else if (e.key === 'Enter') { e.preventDefault(); triggerBasicsSoloSkip(); }
+      if (bSession.current && bSession.current.choices) {
+        if (e.key === '1' || e.key === 'ArrowLeft' || e.key === 'l' || e.key === 'L') { e.preventDefault(); handleBasicsChoice(0); }
+        else if (e.key === '2' || e.key === 'ArrowRight' || e.key === 't' || e.key === 'T') { e.preventDefault(); handleBasicsChoice(1); }
+      } else {
+        if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleBasicsKey(e.key); }
+        else if (e.key === '.') { e.preventDefault(); handleBasicsKey('.'); }
+        else if (e.key === '/') { e.preventDefault(); handleBasicsKey('/'); }
+        else if (e.key === 'Backspace') { e.preventDefault(); handleBasicsKey('BACK'); }
+        else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); handleBasicsKey('C'); }
+        else if (e.key === 'Enter') { e.preventDefault(); triggerBasicsSoloSkip(); }
+      }
     }
   });
 

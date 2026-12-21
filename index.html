@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Space+Mono:wght@700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261220c" />
+  <link rel="stylesheet" href="./styles.css?v=20261221" />
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
@@ -32,8 +32,8 @@
         </div>
         <div class="header-actions">
           <span id="mastery-pill" class="ink-pill mono" style="background:#FEF9C3;">🏆 0/280</span>
-          <button id="btn-cheat-open" class="icon-btn nav-action-btn" title="Quick Cheat Sheet">
-            <span>📖</span><span class="desktop-btn-label">Cheat Sheet</span>
+          <button id="btn-cheat-open" class="icon-btn nav-action-btn" title="Study Sheet">
+            <span>📖</span><span class="desktop-btn-label">Study Sheet</span>
           </button>
           <button id="btn-share-open" class="icon-btn nav-action-btn" title="Sync Devices &amp; QR">
             <span>📲</span><span class="desktop-btn-label">Sync / QR</span>
@@ -298,12 +298,13 @@
     </div>
   </main>
 
-  <!-- ==================== SCREEN 4: FULL-SCREEN CHEAT SHEET ==================== -->
+  <!-- ==================== SCREEN 4: FULL-SCREEN STUDY SHEET ==================== -->
   <main id="screen-cheatsheet" class="app-shell cs-shell hidden">
     <div class="cs-topbar">
       <button id="cs-btn-back" class="finish-btn" title="Back (Esc)">← Back</button>
-      <div class="top-nav-tabs cs-nav-tabs">
+      <div class="top-nav-tabs top-nav-3 cs-nav-tabs">
         <button id="cs-tab-charts" class="nav-tab active">📊 Number Charts</button>
+        <button id="cs-tab-rules" class="nav-tab">📐 Rules &amp; Formulas</button>
         <button id="cs-tab-gmat" class="nav-tab">💡 All GMAT Cards</button>
       </div>
       <button id="cs-btn-blur" class="ink-btn-sm" style="padding:7px 12px; background:var(--c-powers); font-size:12px;">
@@ -319,10 +320,10 @@
     <div id="sync-modal-body" class="modal-card pop-in"></div>
   </div>
 
-  <script src="./cards.js"></script>
-  <script src="./qr.js"></script>
-  <script src="./basics.js"></script>
-  <script src="./cheatsheet.js?v=20261220c"></script>
-  <script src="./app.js"></script>
+  <script src="./cards.js?v=20261221"></script>
+  <script src="./qr.js?v=20261221"></script>
+  <script src="./basics.js?v=20261221"></script>
+  <script src="./cheatsheet.js?v=20261221"></script>
+  <script src="./app.js?v=20261221"></script>
 </body>
 </html>
