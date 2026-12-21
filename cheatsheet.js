@@ -16,6 +16,72 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function vFrac(num, den) {
+    return `<span class="vfrac"><span class="vf-n">${num}</span><span class="vf-d">${den}</span></span>`;
+  }
+
+  // Convert math fractions (e.g. 3/4, a/b, (a + b) / c, √a / √b) into real stacked vertical fractions
+  // while leaving English prose slashes (e.g. Add / Subtract, and/or, M/D) untouched.
+  function fmtMath(raw) {
+    let s = esc(raw);
+
+    // 1. Protect explicit English prose slashes with a temporary sentinel
+    const proseProtect = [
+      'and/or', 'Add/Sub', 'Mult/Div', 'M/D', 'A/S', '0/5', '÷2/÷3',
+      'Toward/Away', 'Add / Subtract', 'Multiply / Divide', '&lt; / &gt;', 'km/h', 'mi/h',
+      'compounds/year', 'inequality/exponent', 'even/odd', 'Even / Odd'
+    ];
+    const tokens = [];
+    proseProtect.forEach(p => {
+      if (s.includes(p)) {
+        const idx = tokens.length;
+        tokens.push(p);
+        s = s.split(p).join(`@@PROSE_${idx}@@`);
+      }
+    });
+
+    // 2. Special nested / complex fraction patterns first
+    s = s.replace(/\ba \/ \(b\/c\)/g, () => vFrac('a', vFrac('b', 'c')));
+    s = s.replace(/\(a\/b\) \/ c/g, () => vFrac(vFrac('a', 'b'), 'c'));
+    s = s.replace(/6 \/ \(3\/4\)/g, () => vFrac('6', vFrac('3', '4')));
+    s = s.replace(/\(1\/2\) \/ 5/g, () => vFrac(vFrac('1', '2'), '5'));
+    s = s.replace(/n! \/ \[\(n−k\)!k!\]/g, () => vFrac('n!', '(n−k)!k!'));
+    s = s.replace(/N! \/ \(r₁!r₂!\)/g, () => vFrac('N!', 'r₁!r₂!'));
+    s = s.replace(/n! \/ \(n−k\)!/g, () => vFrac('n!', '(n−k)!'));
+    s = s.replace(/\(\(New − Old\) \/ Old\)/g, () => vFrac('New − Old', 'Old'));
+    s = s.replace(/\(\(High − Low\)\/Step\)/g, () => vFrac('High − Low', 'Step'));
+    s = s.replace(/\(First \+ Last\)\/2/g, () => vFrac('First + Last', '2'));
+    s = s.replace(/\(a \+ b\)\/2/g, () => vFrac('a + b', '2'));
+    s = s.replace(/\(n\+1\)\/2th/g, () => `${vFrac('n + 1', '2')}th`);
+    s = s.replace(/\(n\/2\+1\)th/g, () => `(${vFrac('n', '2')} + 1)th`);
+    s = s.replace(/n\/2th/g, () => `${vFrac('n', '2')}th`);
+    s = s.replace(/Fav\/Total/g, () => vFrac('Favorable', 'Total'));
+    s = s.replace(/Total D \/ Total T/g, () => vFrac('Total D', 'Total T'));
+    s = s.replace(/ΔDistance \/ ΔRate/g, () => vFrac('ΔDistance', 'ΔRate'));
+    s = s.replace(/Rise \/ Run/g, () => vFrac('Rise', 'Run'));
+    s = s.replace(/Even \/ Even/g, () => vFrac('Even', 'Even'));
+
+    // 3. Parenthesized numerator & denominator: (expr) / (expr)
+    s = s.replace(/\(([^()\/]+)\)\s*\/\s*\(([^()\/]+)\)/g, (_, n, d) => vFrac(n.trim(), d.trim()));
+
+    // 4. Parenthesized numerator / simple denominator: (expr) / tok
+    s = s.replace(/\(([^()\/]+)\)\s*\/\s*([A-Za-z0-9√∛ₐ-ₜ⁰-⁹¹²³ₙ₁₂−]+)/g, (_, n, d) => vFrac(n.trim(), d.trim()));
+
+    // 5. Simple numerator / parenthesized denominator: tok / (expr)
+    s = s.replace(/([A-Za-z0-9√∛ₐ-ₜ⁰-⁹¹²³ₙ₁₂−!]+)\s*\/\s*\(([^()\/]+)\)/g, (_, n, d) => vFrac(n.trim(), d.trim()));
+
+    // 6. Simple math fraction: tok/tok or tok / tok (digits+powers, 1-2 char math symbols/vars/powers/roots)
+    const mTok = '(?:−?\\d+[ᵃᵇⁿ⁰-⁹¹²³]*|[√∛]\\d+|[√∛][a-z]|(?<![A-Za-z])[a-zA-Z]{1,2}[ᵃᵇⁿ⁰-⁹¹²³₁₂]?(?![A-Za-z]))';
+    const simpleRe = new RegExp(`(${mTok})\\s*\\/\\s*(${mTok})`, 'g');
+    s = s.replace(simpleRe, (_, n, d) => vFrac(n.trim(), d.trim()));
+
+    // 7. Restore protected English prose slashes
+    tokens.forEach((p, idx) => {
+      s = s.split(`@@PROSE_${idx}@@`).join(p);
+    });
+    return s;
+  }
+
   function showCheatSheet() {
     ['screen-home', 'screen-study', 'screen-play', 'screen-summary', 'screen-basics-play', 'screen-cheatsheet'].forEach(s => {
       document.getElementById(s)?.classList.toggle('hidden', s !== 'screen-cheatsheet');
@@ -343,7 +409,7 @@
     stage.innerHTML = `
       <div class="fdp-legend">
         <span class="fdp-seed-swatch" aria-hidden="true"></span>
-        <span><strong>Base 1/x Anchors</strong> — know these first; every other row is built from them.</span>
+        <span><strong>Base ${vFrac('1', 'x')} Anchors</strong> — know these first; every other row is built from them.</span>
       </div>
       <div class="cs-cols-2">
         ${groups.map(g => `
@@ -354,9 +420,10 @@
               <tbody>
                 ${g.rows.map(([f, d, p]) => {
                   const isSeed = SEEDS.has(f);
+                  const [fn, fd] = f.split('/');
                   return `
-                  <tr class="${isSeed ? 'fdp-seed-row' : ''}" onclick="this.classList.toggle('pinned-peek')" ${isSeed ? 'title="Seed fraction — memorise this first"' : ''}>
-                    <td style="font-weight:900;">${f}</td>
+                  <tr class="${isSeed ? 'fdp-seed-row' : ''}" onclick="this.classList.toggle('pinned-peek')" ${isSeed ? 'title="Base anchor fraction — memorise this first"' : ''}>
+                    <td style="font-weight:900;">${fd ? vFrac(fn, fd) : esc(f)}</td>
                     <td><span class="cs-ans">${d}</span></td>
                     <td style="font-weight:900; color:#065F46;"><span class="cs-ans">${p}</span></td>
                   </tr>`;
@@ -584,9 +651,9 @@
           ${cur.items.map(it => `
             <div class="ink-box-sm cs-rule-card" onclick="this.classList.toggle('pinned-peek')">
               <div class="cs-rule-title">${esc(it.name)}</div>
-              <div class="cs-rule-formula mono"><span class="cs-ans">${esc(it.rule)}</span></div>
-              <div class="cs-rule-ex"><span class="cs-ans"><strong>Ex:</strong> ${esc(it.ex)}</span></div>
-              ${it.trap ? `<div class="cs-rule-trap"><span class="cs-ans">⚠️ ${esc(it.trap)}</span></div>` : ''}
+              <div class="cs-rule-formula mono"><span class="cs-ans">${fmtMath(it.rule)}</span></div>
+              <div class="cs-rule-ex"><span class="cs-ans"><strong>Ex:</strong> ${fmtMath(it.ex)}</span></div>
+              ${it.trap ? `<div class="cs-rule-trap"><span class="cs-ans">⚠️ ${fmtMath(it.trap)}</span></div>` : ''}
             </div>
           `).join('')}
         </div>
@@ -672,11 +739,11 @@
                   <span style="font-size:10.5px; font-weight:800; color:var(--muted);">${dot}</span>
                 </div>
                 <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
-                  <span style="font-size:14.5px; font-weight:900;">${esc(c.prompt)}</span>
-                  <span style="font-size:15px; font-weight:900; color:#065F46; text-align:right;">${esc(c.answer)}</span>
+                  <span style="font-size:14.5px; font-weight:900;">${fmtMath(c.prompt)}</span>
+                  <span style="font-size:15px; font-weight:900; color:#065F46; text-align:right;">${fmtMath(c.answer)}</span>
                 </div>
                 <div style="margin-top:4px; font-size:11.5px; font-weight:700; color:var(--muted); line-height:1.35;">
-                  💡 ${esc(c.tip)}
+                  💡 ${fmtMath(c.tip)}
                 </div>
               </div>
             `;
